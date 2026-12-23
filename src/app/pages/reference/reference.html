@@ -1,0 +1,55 @@
+<app-shell [craft]="craft()" page="Consulta" section="Consulta">
+  <div class="page">
+    <div class="row">
+      <h1>Consulta</h1>
+      <app-tabs
+        label="Artesanato"
+        [boxed]="true"
+        [tabs]="crafts"
+        [active]="craft()"
+        (picked)="pickCraft($event)"
+      />
+      <input
+        class="field"
+        type="search"
+        aria-label="Buscar na consulta"
+        [placeholder]="placeholder()"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+    </div>
+    <app-tabs label="Guia" [tabs]="tabs()" [active]="guide().id" (picked)="pick($event)" />
+    <p class="intro">{{ guide().intro }}</p>
+    @if (emptyText()) {
+      <p class="accent" role="status">{{ emptyText() }}</p>
+    } @else {
+      <div class="scroll-x">
+        <table class="table">
+          <thead>
+            <tr>
+              @for (c of guide().columns; track c.label) {
+                <th scope="col" [style.width]="c.width">{{ c.label }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of guide().rows; track $index) {
+              <tr>
+                @for (cell of r; track $index) {
+                  @if ($first) {
+                    <th scope="row">{{ cell }}</th>
+                  } @else {
+                    <td [class.good]="guide().columns[$index].own">{{ cell }}</td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (guide().credit) {
+      <p class="small muted">{{ credit }}</p>
+    }
+  </div>
+</app-shell>

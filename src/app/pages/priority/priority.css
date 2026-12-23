@@ -1,0 +1,90 @@
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+h2 {
+  font-size: 16px;
+}
+ul,
+ol {
+  border-radius: 8px;
+  background: var(--panel);
+}
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 64px;
+  padding: 6px 12px 6px 4px;
+  border-bottom: 1px solid var(--line);
+}
+li:last-child {
+  border-bottom: 0;
+}
+li.first,
+li.none {
+  padding-left: 20px;
+}
+.dragging {
+  border-radius: 6px;
+  background: var(--raised);
+}
+.grip {
+  cursor: grab;
+  touch-action: none;
+  color: #8c8c8c;
+}
+.n {
+  flex: none;
+  width: 24px;
+  margin-left: -12px;
+  font-size: 17px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.who {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.who a {
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.state {
+  flex: 0 1 200px;
+}
+.state.wide {
+  flex-basis: 300px;
+}
+.due {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 270px;
+}
+.due .field {
+  flex: none;
+  width: 146px;
+}
+.unset {
+  color: #8c8c8c;
+}
+.ready {
+  border-color: var(--good) !important;
+  background: var(--good) !important;
+  color: var(--ink) !important;
+}

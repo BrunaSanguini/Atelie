@@ -1,0 +1,454 @@
+@if (project(); as p) {
+  <app-shell [craft]="p.craftId" [page]="p.name || 'Sem nome'" section="Projetos">
+    <div class="page">
+      <div class="row">
+        <a [routerLink]="['/a', p.craftId, 'projetos']">Voltar para Projetos</a>
+        <button type="button" class="btn plain push" (click)="remove()">Excluir</button>
+        @if (hasAssistant()) {
+          <a
+            class="btn"
+            [routerLink]="['/a', p.craftId, 'assistente']"
+            [queryParams]="{ projeto: p.id }"
+            >Ajustar com o assistente</a
+          >
+        }
+      </div>
+
+      <section class="top">
+        <div class="photos">
+          <div class="photo">
+            @if (photo(); as f) {
+              <img [src]="photoUrl(f.id)" [alt]="'Foto de ' + p.name" />
+              <button type="button" class="mini" aria-label="Remover foto" (click)="removePhoto(f)">
+                <app-icon name="close" [size]="13" [weight]="2.5" />
+              </button>
+            } @else {
+              <label class="file drop"
+                ><span class="stack center"
+                  ><app-icon class="muted" name="photo" [size]="30" />Adicionar foto</span
+                ><input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  aria-label="Foto do projeto"
+                  (change)="addPhotos($event)"
+              /></label>
+            }
+          </div>
+          @if (p.photos.length) {
+            <div class="thumbs">
+              @for (f of p.photos; track f.id) {
+                <button
+                  type="button"
+                  [class.on]="f.id === photo()?.id"
+                  [attr.aria-label]="'Ver foto ' + ($index + 1)"
+                  (click)="photoIndex.set($index)"
+                >
+                  <img [src]="photoUrl(f.id)" alt="" />
+                </button>
+              }
+              <label class="file drop" title="Adicionar foto"
+                >+<input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  aria-label="Adicionar fotos"
+                  (change)="addPhotos($event)"
+              /></label>
+            </div>
+          }
+        </div>
+        <div class="title">
+          <div>
+            <h1>
+              <input
+                class="bare"
+                aria-label="Nome do projeto"
+                [value]="p.name"
+                (input)="patch({ name: $any($event.target).value }, 'name')"
+              />
+            </h1>
+            <p class="muted">{{ credit() }}</p>
+          </div>
+          <div class="row">
+            <label class="btn file"
+              >Enviar receita<input
+                type="file"
+                multiple
+                aria-label="Enviar receita"
+                (change)="addFiles($event)"
+            /></label>
+            @for (f of p.files; track f.id) {
+              <span class="tag"
+                ><button type="button" class="bare open" (click)="open(f)">{{ f.name }}</button
+                ><button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Remover ' + f.name"
+                  (click)="removeFile(f)"
+                >
+                  <app-icon name="close" [size]="12" /></button
+              ></span>
+            }
+            <span [class.accent]="p.own !== 'Tenho'" [class.muted]="p.own === 'Tenho'">{{
+              fileNote()
+            }}</span>
+          </div>
+          <div class="row tight" role="group" aria-label="Andamento">
+            @for (s of statuses; track s) {
+              <button
+                type="button"
+                class="btn"
+                [class.on]="p.status === s"
+                [attr.aria-pressed]="p.status === s"
+                (click)="setStatus(s)"
+              >
+                {{ s }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn plain"
+              [class.on]="p.disliked"
+              [attr.aria-pressed]="p.disliked"
+              (click)="patch({ disliked: !p.disliked })"
+            >
+              Não gostei
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div class="columns">
+        <div class="wide">
+          @if (cross()) {
+            <section class="card">
+              <div class="row">
+                <h2>Progresso por cor</h2>
+                <span class="push soft">{{ progress().text }}</span>
+              </div>
+              <div
+                class="bar"
+                role="progressbar"
+                aria-label="Progresso do bordado"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="progress().percent"
+              >
+                <div [style.width.%]="progress().percent"></div>
+              </div>
+              <div>
+                @for (c of p.colors; track c.id) {
+                  <div class="item color">
+                    <input
+                      class="field"
+                      type="color"
+                      [attr.aria-label]="'Cor de ' + c.name"
+                      [value]="c.hex"
+                      (change)="setColor(c, { hex: $any($event.target).value })"
+                    />
+                    <span class="grow stack"
+                      ><span
+                        ><strong>{{ c.name }}</strong
+                        >&ngsp;<span class="muted">{{ c.code }}</span></span
+                      ><span class="bar thin"
+                        ><span
+                          [style.width.%]="(c.done / c.total) * 100"
+                          [class.full]="c.done >= c.total"
+                        ></span></span
+                    ></span>
+                    <input
+                      class="field done"
+                      inputmode="numeric"
+                      [attr.aria-label]="'Pontos feitos em ' + c.name"
+                      [value]="c.done"
+                      (change)="setDone(c, $any($event.target).value)"
+                    />
+                    <span class="of status">de {{ c.total.toLocaleString('pt-BR') }}</span>
+                    <button
+                      type="button"
+                      class="btn fill"
+                      (click)="setColor(c, { done: c.done >= c.total ? 0 : c.total })"
+                    >
+                      {{ c.done >= c.total ? 'Pronta' : 'Terminei' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      [attr.aria-label]="'Remover ' + c.name"
+                      (click)="removeColor(c)"
+                    >
+                      <app-icon name="close" [size]="15" />
+                    </button>
+                  </div>
+                }
+              </div>
+              <div class="add">
+                <input
+                  class="field"
+                  type="color"
+                  aria-label="Cor da linha"
+                  [value]="newHex()"
+                  (input)="newHex.set($any($event.target).value)"
+                />
+                <input
+                  #colorName
+                  class="field two"
+                  aria-label="Nome da cor"
+                  placeholder="Cor e código"
+                />
+                <input
+                  #colorPoints
+                  class="field one"
+                  inputmode="numeric"
+                  aria-label="Quantidade de pontos"
+                  placeholder="Pontos"
+                  (keydown.enter)="addColor(colorName, colorPoints)"
+                />
+                <button type="button" class="btn" (click)="addColor(colorName, colorPoints)">
+                  Adicionar cor
+                </button>
+              </div>
+            </section>
+          }
+
+          <section class="card">
+            <h2>Passo a passo</h2>
+            <div>
+              @for (s of p.steps; track s.id) {
+                <div class="step" [class.finished]="s.done">
+                  <input
+                    type="checkbox"
+                    [attr.aria-label]="'Concluí ' + s.title"
+                    [checked]="s.done"
+                    (change)="setStep(s, { done: !s.done })"
+                  />
+                  <div class="grow">
+                    <strong
+                      >{{ s.title }}
+                      @if (yarn() && s.to) {
+                        <span class="muted">&ngsp;até a carreira {{ s.to }}</span>
+                      }
+                    </strong>
+                    <p>{{ s.text }}</p>
+                  </div>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Remover ' + s.title"
+                    (click)="removeStep(s)"
+                  >
+                    <app-icon name="close" [size]="15" />
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="add">
+              <input
+                #stepTitle
+                class="field two"
+                aria-label="Nome do passo"
+                placeholder="Nome do passo"
+              />
+              @if (yarn()) {
+                <input
+                  #stepTo
+                  class="field one"
+                  inputmode="numeric"
+                  aria-label="Até a carreira"
+                  placeholder="Até a carreira"
+                />
+              }
+              <input
+                #stepText
+                class="field four"
+                aria-label="O que fazer"
+                placeholder="O que fazer"
+                (keydown.enter)="addStep(stepTitle, stepText)"
+              />
+              <button type="button" class="btn" (click)="addStep(stepTitle, stepText)">
+                Adicionar passo
+              </button>
+            </div>
+          </section>
+
+          <section class="card">
+            <h2>Ficha</h2>
+            <div class="form">
+              @for (f of fields(); track f.key) {
+                <label class="label">
+                  {{ f.label }}
+                  @if (f.options; as options) {
+                    <app-select
+                      [value]="f.value"
+                      [options]="options"
+                      (changed)="setField(f, $event)"
+                    />
+                  } @else {
+                    <input
+                      class="field"
+                      [placeholder]="f.hint"
+                      [value]="f.value"
+                      (input)="setField(f, $any($event.target).value)"
+                    />
+                  }
+                </label>
+              }
+            </div>
+            @if (sizeText()) {
+              <p class="good">{{ sizeText() }}</p>
+            }
+            @if (p.sizes.length) {
+              <div>
+                <h3>Tamanhos</h3>
+                @for (z of p.sizes; track $index) {
+                  <div class="item">
+                    <strong class="grow">{{ z.name || 'Tamanho único' }}</strong
+                    ><span class="grow">{{ z.measure }}</span
+                    ><span class="muted">{{ z.meters ? z.meters + ' m' : '' }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section class="card">
+            <h2>Minhas anotações</h2>
+            <textarea
+              class="field"
+              rows="5"
+              aria-label="Minhas anotações"
+              placeholder="Ajustes que fiz, o que mudar da próxima vez"
+              [value]="p.notes"
+              (input)="patch({ notes: $any($event.target).value }, 'notes')"
+            ></textarea>
+          </section>
+        </div>
+
+        <div class="narrow">
+          @if (yarn()) {
+            <section class="card">
+              <h2>Contador de carreiras</h2>
+              <div class="counter">
+                <button type="button" aria-label="Voltar uma carreira" (click)="addRow(-1)">
+                  −
+                </button>
+                <strong aria-live="polite">{{ p.row }}</strong>
+                <button
+                  type="button"
+                  class="main"
+                  aria-label="Avançar uma carreira"
+                  (click)="addRow(1)"
+                >
+                  +
+                </button>
+              </div>
+              <div class="total soft">
+                de
+                <input
+                  class="field"
+                  inputmode="numeric"
+                  aria-label="Total de carreiras"
+                  [value]="p.rows"
+                  (change)="setRows($any($event.target).value)"
+                />
+                carreiras
+              </div>
+              <p class="phase good">{{ phase() }}</p>
+            </section>
+          }
+          <section class="card">
+            <div class="row">
+              <h2>Materiais e ferramentas</h2>
+              <span class="push status" [class.good]="matsText() === 'Tenho tudo'">{{
+                matsText()
+              }}</span>
+            </div>
+            <div>
+              @for (m of mats(); track $index) {
+                <div class="item">
+                  <span class="grow stack"
+                    >{{ m.name
+                    }}<span
+                      class="small"
+                      [class.accent]="m.gap"
+                      [class.good]="!m.gap && !finished()"
+                      [class.muted]="finished()"
+                      >{{ m.note }}
+                      @if (m.unknown) {
+                        <a
+                          routerLink="/materiais"
+                          [queryParams]="{ ligar: p.id, nome: m.item.name }"
+                          >Cadastrar</a
+                        >
+                      }
+                    </span></span
+                  >
+                  <input
+                    class="field need"
+                    inputmode="decimal"
+                    [attr.aria-label]="'Quantidade de ' + m.name"
+                    [value]="m.item.need.toLocaleString('pt-BR')"
+                    (change)="setMaterial($index, { need: toNumber($any($event.target).value) })"
+                  />
+                  <input
+                    class="field price"
+                    inputmode="decimal"
+                    placeholder="R$"
+                    [attr.aria-label]="'Preço de ' + m.name"
+                    [value]="m.price"
+                    (change)="setMaterial($index, { price: toNumber($any($event.target).value) })"
+                  />
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Remover ' + m.name"
+                    (click)="removeMaterial($index)"
+                  >
+                    <app-icon name="close" [size]="15" />
+                  </button>
+                </div>
+              }
+            </div>
+            <div class="add">
+              <input
+                #material
+                class="field grow"
+                list="estoque"
+                aria-label="Adicionar material"
+                placeholder="Buscar na minha lista ou escrever"
+                (keydown.enter)="addMaterial(material)"
+              />
+              <datalist id="estoque">
+                @for (s of stock(); track $index) {
+                  <option [value]="s"></option>
+                }
+              </datalist>
+              <button type="button" class="btn" (click)="addMaterial(material)">Adicionar</button>
+            </div>
+            <div class="row cost">
+              <strong>Custo</strong><strong class="push">{{ total() }}</strong>
+            </div>
+            @if (canSpend()) {
+              <button type="button" class="btn wide-btn" (click)="spend()">
+                {{ p.spent ? 'Devolver ao inventário' : 'Descontar linhas e tecidos usados' }}
+              </button>
+              @if (p.spent) {
+                <p class="status">As linhas e os tecidos já saíram do inventário.</p>
+              }
+            }
+            @if (lacking().length) {
+              <button type="button" class="btn wide-btn" [disabled]="allInList()" (click)="shop()">
+                {{
+                  allInList() ? 'Está na lista de compras' : 'Pôr o que falta na lista de compras'
+                }}
+              </button>
+            }
+          </section>
+        </div>
+      </div>
+    </div>
+  </app-shell>
+} @else {
+  <app-shell><p class="page empty">Este projeto não existe mais.</p></app-shell>
+}

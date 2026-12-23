@@ -1,0 +1,252 @@
+<app-shell [craft]="craft()" page="Materiais" section="Materiais">
+  <div class="page">
+    <div class="row">
+      <h1>Materiais</h1>
+      <input
+        class="field search"
+        type="search"
+        aria-label="Buscar material"
+        placeholder="Buscar por marca, modelo, cor, código, lote ou fibra"
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+      />
+      <app-select
+        label="Filtrar por tipo"
+        [value]="kind()"
+        [options]="kinds"
+        (changed)="kind.set($event)"
+      />
+      <app-select
+        label="Filtrar por weight da linha"
+        [value]="weight()"
+        [options]="weights"
+        (changed)="weight.set($event)"
+      />
+      <button type="button" class="btn main" (click)="openNew()">Novo material</button>
+    </div>
+    <app-tabs
+      label="Filtrar por artesanato"
+      [tabs]="filters()"
+      [active]="filter()"
+      (picked)="filter.set($event)"
+    />
+
+    @if (draft(); as d) {
+      <section #formBox class="card" aria-label="Cadastro de material">
+        <div class="row">
+          <h2>{{ editing() ? 'Editar material' : 'Novo material' }}</h2>
+          <app-tabs
+            class="dark"
+            label="Tipo de material"
+            [boxed]="true"
+            [tabs]="types"
+            [active]="d.type"
+            (picked)="setType($event)"
+          />
+          <button
+            type="button"
+            class="icon-btn push"
+            aria-label="Fechar cadastro"
+            (click)="close()"
+          >
+            <app-icon name="close" [size]="18" />
+          </button>
+        </div>
+        <div class="main-fields">
+          <label class="file drop photo">
+            @if (d.photo) {
+              <img [src]="photoUrl(d.photo)" alt="Foto do material" />
+            } @else {
+              <app-icon class="muted" name="photo" [size]="28" />Adicionar foto
+            }
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Foto do material"
+              (change)="setPhoto($event)"
+            />
+          </label>
+          <div class="form">
+            @for (f of fields(); track f.key) {
+              <label class="label">
+                {{ f.label }}
+                @if (f.options; as options) {
+                  <app-select
+                    [value]="d[f.key]"
+                    [options]="options"
+                    (changed)="set(f.key, $event)"
+                  />
+                } @else if (f.kind === 'color') {
+                  <input
+                    class="field"
+                    type="color"
+                    [value]="d.swatch"
+                    (input)="set(f.key, $any($event.target).value)"
+                  />
+                } @else {
+                  <input
+                    class="field"
+                    type="text"
+                    [attr.inputmode]="f.kind === 'number' ? 'decimal' : null"
+                    [attr.list]="f.key === 'brand' ? 'marcas' : null"
+                    [placeholder]="f.hint ?? ''"
+                    [value]="d[f.key]"
+                    (input)="set(f.key, $any($event.target).value)"
+                  />
+                }
+              </label>
+            }
+            <datalist id="marcas">
+              @for (b of brands(); track b) {
+                <option [value]="b"></option>
+              }
+            </datalist>
+          </div>
+        </div>
+        @if (d.type === 'Linha') {
+          <div class="stack fiber">
+            <div class="row small muted">
+              <span id="fibra">Conteúdo da fibra</span
+              ><span role="status" [class.accent]="fiberError()">{{ fiberNote() }}</span>
+            </div>
+            <div class="row" role="group" aria-labelledby="fibra">
+              @for (f of fibers(); track f.name) {
+                <span class="chip" [class.on]="f.on">
+                  <button type="button" [attr.aria-pressed]="f.on" (click)="toggleFiber(f.name)">
+                    {{ f.name }}
+                  </button>
+                  @if (f.on) {
+                    <input
+                      class="field"
+                      type="text"
+                      inputmode="decimal"
+                      [attr.aria-label]="'Porcentagem de ' + f.name"
+                      [value]="f.value"
+                      (input)="setFiber(f.name, $any($event.target).value)"
+                    />%
+                  }
+                </span>
+              }
+            </div>
+          </div>
+        }
+        <div class="row">
+          <span class="small muted">Usado em</span>
+          @for (c of crafts(); track c.id) {
+            <label class="check"
+              ><input
+                type="checkbox"
+                [checked]="d.use.includes(c.id)"
+                (change)="toggleUse(c.id)"
+              />{{ c.name }}</label
+            >
+          }
+        </div>
+        <div class="row">
+          <strong>{{ total() }}</strong>
+          <span class="push accent" role="alert">{{ error() }}</span>
+          @if (editing()) {
+            <button type="button" class="btn" (click)="remove()">Excluir material</button>
+          }
+          <button type="button" class="btn main" (click)="save()">Salvar material</button>
+        </div>
+      </section>
+    }
+
+    @if (linked(); as p) {
+      <a class="good" [routerLink]="['/receita', p.id]"
+        >Material ligado à receita. Voltar para {{ p.name }}</a
+      >
+    }
+
+    @if (rows().length) {
+      <div class="scroll-x">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 23%">Material</th>
+              <th scope="col" style="width: 15%">Cor ou medida</th>
+              <th scope="col" style="width: 17%">Detalhes</th>
+              <th scope="col" style="width: 17%">Tenho</th>
+              <th scope="col" style="width: 15%">Livre</th>
+              <th scope="col" style="width: 13%">Usado em</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.m.id) {
+              <tr>
+                <th scope="row">
+                  <button
+                    type="button"
+                    class="bare open"
+                    [attr.aria-label]="'Editar ' + r.m.name + ' ' + r.m.color"
+                    (click)="edit(r.m)"
+                  >
+                    <span
+                      class="swatch"
+                      [style.background]="r.m.swatch"
+                      [style.color]="inkFor(r.m.swatch)"
+                    >
+                      @if (r.m.photo) {
+                        <img [src]="photoUrl(r.m.photo)" alt="" />
+                      } @else {
+                        <app-icon [path]="icons[r.m.type]" [size]="22" [weight]="1.6" />
+                      }
+                    </span>
+                    <span class="stack"
+                      >{{ r.m.name }}<small>{{ r.m.brand || 'Sem marca' }}</small></span
+                    >
+                  </button>
+                </th>
+                <td>
+                  <span class="stack"
+                    >{{ r.m.color || 'Não informada' }}<small>{{ r.code }}</small></span
+                  >
+                </td>
+                <td>
+                  <span class="stack"
+                    >{{ r.detail }}<small>{{ r.fiber }}</small></span
+                  >
+                </td>
+                <td>
+                  <span class="have">
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      [attr.aria-label]="'Diminuir ' + r.m.name + ' ' + r.m.color"
+                      (click)="add(r.m, -1)"
+                    >
+                      −
+                    </button>
+                    <strong>{{ r.m.have }}</strong>
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      [attr.aria-label]="'Aumentar ' + r.m.name + ' ' + r.m.color"
+                      (click)="add(r.m, 1)"
+                    >
+                      +
+                    </button>
+                    <span class="stack"
+                      >{{ r.unit }}<small>{{ r.size }}</small></span
+                    >
+                  </span>
+                </td>
+                <td>
+                  <span class="stack"
+                    ><span [class.accent]="r.free < 0" [class.short]="r.free < 0">{{
+                      r.freeText
+                    }}</span
+                    ><small>{{ r.users }}</small></span
+                  >
+                </td>
+                <td class="muted">{{ r.use }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <p class="status" role="status">{{ note() }}</p>
+  </div>
+</app-shell>

@@ -1,0 +1,153 @@
+<app-shell [craft]="craft()" page="Assistente" section="Assistente">
+  <div class="split">
+    <section class="talk" aria-label="Conversa">
+      <div class="row head">
+        @if (!craft()) {
+          <app-tabs
+            label="Artesanato"
+            [tabs]="crafts"
+            [active]="craftId()"
+            (picked)="pickCraft($event)"
+          />
+        }
+        <label class="about muted"
+          >Sobre<app-select
+            label="Projeto da conversa"
+            [value]="projectId()"
+            [options]="projects()"
+            (changed)="pickProject($event)"
+        /></label>
+        <button
+          type="button"
+          class="btn push"
+          [disabled]="!messages().length || busy()"
+          (click)="clear()"
+        >
+          Nova conversa
+        </button>
+      </div>
+
+      <div #messagesBox class="messages" role="log" aria-label="Mensagens">
+        @for (m of messages(); track $index) {
+          @if (m.from === 'eu') {
+            <p class="mine">{{ m.text }}</p>
+          } @else {
+            <div class="answer">
+              @for (t of paragraphs(m.text); track $index) {
+                <p>{{ t }}</p>
+              }
+              @if (m.calc) {
+                <button type="button" class="link" (click)="open(m.calc, m.values)">
+                  Ver a conta: {{ labelOf(m.calc) }}
+                </button>
+              }
+            </div>
+          }
+        } @empty {
+          <p class="empty start">
+            Pergunte em texto livre. O assistente escolhe a conta e preenche os números que você
+            escreveu. Quem calcula é o app.
+          </p>
+        }
+        @if (busy()) {
+          <p class="muted">
+            Pensando… <button type="button" class="link" (click)="cancel()">Cancelar</button>
+          </p>
+        }
+      </div>
+
+      <div class="foot">
+        <div class="row tips">
+          @for (t of tips(); track t) {
+            <button type="button" class="btn" [disabled]="busy()" (click)="ask(t)">{{ t }}</button>
+          }
+        </div>
+        <div class="write">
+          <input
+            #question
+            class="bare"
+            aria-label="Mensagem para o assistente"
+            [placeholder]="hint()"
+            (keydown.enter)="ask(question.value, question)"
+          />
+          <button
+            type="button"
+            class="btn main"
+            [disabled]="busy()"
+            (click)="ask(question.value, question)"
+          >
+            Enviar
+          </button>
+        </div>
+        <p class="small muted">
+          Ollama neste computador, modelo {{ model() }}. <a routerLink="/configuracoes">Trocar</a>
+        </p>
+      </div>
+    </section>
+
+    <aside class="sum" aria-label="Conta">
+      <app-tabs label="Tipo de conta" [tabs]="calcs()" [active]="calc()" (picked)="open($event)" />
+      <div class="fields">
+        @for (f of fields(); track f.key) {
+          <label class="label" [class.wide]="f.wide">
+            {{ f.label }}
+            @if (f.options; as options) {
+              <app-select
+                [value]="values()[f.key] ?? ''"
+                [options]="options"
+                (changed)="set(f.key, $event)"
+              />
+            } @else {
+              <input
+                class="field"
+                inputmode="decimal"
+                [value]="values()[f.key] ?? ''"
+                (input)="set(f.key, $any($event.target).value)"
+              />
+            }
+          </label>
+        }
+      </div>
+      <div class="big" aria-live="polite">
+        @for (b of result().big; track $index) {
+          <div>
+            <strong>{{ b[0] }}</strong
+            >{{ b[1] }}
+          </div>
+        }
+      </div>
+      <p class="soft">{{ result().explain }}</p>
+      @if (result().stock; as s) {
+        <div class="row">
+          <span [class.good]="s.ok" [class.accent]="!s.ok">{{ s.text }}</span>
+          @if (s.buy) {
+            <button type="button" class="btn push" [disabled]="inList()" (click)="shop()">
+              {{ inList() ? 'Está na lista de compras' : 'Pôr na lista de compras' }}
+            </button>
+          }
+        </div>
+      }
+      @if (result().lines.length) {
+        <div class="lines">
+          <h2>{{ result().linesTitle }}</h2>
+          @for (l of result().lines; track $index) {
+            <div>
+              <span>{{ l[0] }}</span
+              ><span class="muted">{{ l[1] }}</span>
+            </div>
+          }
+        </div>
+      }
+      <div class="save">
+        <button type="button" class="btn main" [disabled]="result().invalid" (click)="save()">
+          {{ project() ? 'Guardar em ' + project()!.name : 'Criar projeto com esta conta' }}
+        </button>
+        @if (saved(); as s) {
+          <p class="good" role="status">
+            {{ s.text }} <a [routerLink]="['/receita', s.id]">Abrir receita</a>
+          </p>
+        }
+      </div>
+    </aside>
+  </div>
+</app-shell>

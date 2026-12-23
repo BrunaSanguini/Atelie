@@ -1,0 +1,81 @@
+<app-shell [craft]="craft()" page="Listas" section="Listas">
+  <div class="page dots">
+    <div class="row">
+      <h1>Listas</h1>
+      <button type="button" class="btn main push" (click)="add()">Nova lista</button>
+    </div>
+    <div class="grid">
+      @for (l of lists(); track l.id) {
+        <section [attr.data-id]="l.id">
+          <div class="head">
+            <input
+              class="bare"
+              aria-label="Nome da lista"
+              [value]="l.title"
+              (input)="rename(l, $any($event.target).value)"
+            />
+            <span class="small muted">{{ progress(l) }}</span>
+            <button
+              type="button"
+              class="icon-btn"
+              title="Excluir lista"
+              [attr.aria-label]="'Excluir a lista ' + l.title"
+              (click)="remove(l)"
+            >
+              <app-icon name="trash" [size]="17" />
+            </button>
+          </div>
+          <ul>
+            @for (i of l.items; track i.id) {
+              <li [class.done]="i.done" [attr.data-id]="i.id">
+                <input
+                  type="checkbox"
+                  [attr.aria-label]="'Feito: ' + i.text"
+                  [checked]="i.done"
+                  (change)="setItem(l, i, { done: !i.done })"
+                />
+                <input
+                  class="bare"
+                  aria-label="Item"
+                  [value]="i.text"
+                  (input)="setItem(l, i, { text: $any($event.target).value })"
+                />
+                @if ($index) {
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    title="Subir"
+                    [attr.aria-label]="'Subir ' + i.text"
+                    (click)="up(l, $index)"
+                  >
+                    <app-icon name="up" [size]="15" />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="icon-btn"
+                  title="Remover"
+                  [attr.aria-label]="'Remover ' + i.text"
+                  (click)="removeItem(l, i)"
+                >
+                  <app-icon name="close" [size]="13" />
+                </button>
+              </li>
+            }
+          </ul>
+          <input
+            #field
+            class="bare new"
+            aria-label="Novo item"
+            placeholder="Escreva e aperte Enter"
+            (keydown.enter)="addItem(l, field)"
+          />
+        </section>
+      } @empty {
+        <p class="empty">
+          Nenhuma lista ainda. Use para compras, presentes ou técnicas que quer aprender.
+        </p>
+      }
+    </div>
+  </div>
+</app-shell>

@@ -1,0 +1,56 @@
+.search {
+  flex: 1 1 380px;
+  display: flex;
+}
+.search app-select {
+  flex: none;
+  width: 120px;
+}
+.search app-select ::ng-deep .field {
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  background: var(--panel);
+}
+.search > .field {
+  border-radius: 0 6px 6px 0;
+}
+.table {
+  min-width: 1160px;
+}
+.go {
+  width: 112px;
+  padding: 0;
+}
+.go app-icon {
+  color: var(--accent);
+}
+.go.done app-icon {
+  color: var(--good);
+}
+.name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  text-decoration: none;
+}
+small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.status-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.status-cell app-select {
+  width: 128px;
+}
+.icon-btn {
+  width: 36px;
+}

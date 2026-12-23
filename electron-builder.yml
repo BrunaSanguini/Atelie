@@ -1,0 +1,40 @@
+# Empacotamento: https://www.electron.build
+#   npm run dist      → release/Atelie Setup <versão>.exe (instalador)
+#   npm run dist:dir  → release/win-unpacked/Atelie.exe   (sem instalar)
+
+appId: dev.bru.atelie
+# Sem acento no nome do executável, para o My Collection chamar "Atelie.exe"
+productName: Atelie
+copyright: Copyright © 2026 Bru
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - package.json
+  - dist/atelie/browser/**
+  - dist-electron/**
+
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Ateliê
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  # Os dados ficam em %USERPROFILE%\.atelie e nunca são apagados ao desinstalar
+  deleteAppDataOnUninstall: false
+  artifactName: "Atelie Setup ${version}.${ext}"
+
+publish: null

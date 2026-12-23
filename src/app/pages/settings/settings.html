@@ -1,0 +1,169 @@
+<app-shell page="Configurações">
+  <div class="page">
+    <h1>Configurações</h1>
+    <div class="grid">
+      <div>
+        <section class="card">
+          <h2>Backup</h2>
+          <p>
+            Seus dados ficam só neste computador. O backup guarda projetos, receitas, listas,
+            quadros, materiais, fotos e arquivos.
+          </p>
+          <div class="row">
+            <button
+              type="button"
+              class="btn main"
+              [disabled]="working()"
+              (click)="run('exportBackup', backupNote)"
+            >
+              Exportar backup
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="working()"
+              (click)="run('importBackup', backupNote)"
+            >
+              Importar backup
+            </button>
+          </div>
+          @if (backupNote()) {
+            <span class="status" role="status">{{ backupNote() }}</span>
+          }
+          <div class="form">
+            <label class="label"
+              >Cópia automática<app-select
+                [value]="backup().every"
+                [options]="['Todo dia', 'Toda semana', 'Nunca']"
+                (changed)="setBackup({ every: $any($event) })"
+            /></label>
+            <label class="label"
+              >Quantas cópias manter<app-select
+                [value]="'' + backup().keep"
+                [options]="['3', '7', '30']"
+                (changed)="setBackup({ keep: +$event })"
+            /></label>
+          </div>
+          <span class="status">{{ lastBackup() }}</span>
+        </section>
+        <section class="card">
+          <h2>Pasta dos arquivos</h2>
+          <p>Seus dados, fotos, receitas e cópias automáticas ficam aqui.</p>
+          <div class="folder">{{ store.info().folder }}</div>
+          <div class="row">
+            <button type="button" class="btn" (click)="openFolder()">Abrir pasta</button>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="working()"
+              (click)="run('changeFolder', folderNote)"
+            >
+              Trocar pasta
+            </button>
+          </div>
+          @if (folderNote()) {
+            <span class="status" role="status">{{ folderNote() }}</span>
+          }
+        </section>
+        <section class="card">
+          <h2>Assistente</h2>
+          <p>O assistente usa o Ollama instalado neste computador e funciona sem internet.</p>
+          <div class="form">
+            <label class="label"
+              >Endereço do Ollama<input
+                class="field"
+                [value]="ollama().host"
+                (change)="setOllama({ host: $any($event.target).value.trim() })"
+            /></label>
+            <label class="label"
+              >Modelo<input
+                class="field"
+                list="modelos"
+                placeholder="Ex.: llama3.1:8b"
+                [value]="ollama().model"
+                (change)="setOllama({ model: $any($event.target).value.trim() })"
+            /></label>
+            <datalist id="modelos">
+              @for (m of models(); track m) {
+                <option [value]="m"></option>
+              }
+            </datalist>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" (click)="testOllama()">Testar conexão</button>
+            @if (test(); as t) {
+              <span class="grow" role="status" [class.good]="t.ok" [class.accent]="!t.ok">{{
+                t.text
+              }}</span>
+            }
+          </div>
+        </section>
+      </div>
+      <div>
+        <section class="card">
+          <h2>Artesanatos</h2>
+          <p>Esta é a ordem das caixas na home.</p>
+          <div>
+            @for (c of store.crafts(); track c.id) {
+              <div class="item">
+                <span class="swatch" [style.background]="c.color"></span
+                ><strong class="grow">{{ c.name }}</strong>
+                @if (c.custom) {
+                  <a class="btn" [routerLink]="['/a', c.id, 'editar']">Editar</a>
+                }
+                @if ($index) {
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    title="Subir"
+                    [attr.aria-label]="'Subir ' + c.name"
+                    (click)="up(c)"
+                  >
+                    <app-icon name="up" [size]="16" />
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          <a class="btn start" routerLink="/novo-artesanato">Novo artesanato</a>
+        </section>
+        <section class="card">
+          <h2>Listas de opções</h2>
+          <p>O que aparece nos cadastros de material.</p>
+          <app-tabs
+            label="Lista"
+            [boxed]="true"
+            [tabs]="tabs"
+            [active]="tab()"
+            (picked)="tab.set($any($event))"
+          />
+          <div class="row">
+            @for (o of options(); track o) {
+              <span class="tag"
+                >{{ o
+                }}<button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Remover ' + o"
+                  (click)="removeOption(o)"
+                >
+                  <app-icon name="close" [size]="12" /></button
+              ></span>
+            } @empty {
+              <span class="status">Nenhuma ainda.</span>
+            }
+          </div>
+          <div class="row">
+            <input
+              #option
+              class="field grow"
+              aria-label="Nova opção"
+              placeholder="Nova opção"
+              (keydown.enter)="addOption(option)"
+            /><button type="button" class="btn" (click)="addOption(option)">Adicionar</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</app-shell>

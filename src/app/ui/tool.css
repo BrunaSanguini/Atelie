@@ -1,0 +1,48 @@
+/* Botões da barra lateral: ícone em caixinha com o nome embaixo */
+.tool {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 500 12px var(--font);
+  text-decoration: none;
+  overflow: hidden;
+}
+.tool span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+}
+.tool:hover {
+  color: #fff;
+}
+.tool.on {
+  color: #fff;
+}
+.tool.on span,
+.tool.main span {
+  background: var(--accent);
+  color: var(--ink);
+}
+.tool:focus-visible {
+  outline-offset: -2px;
+}
+.divider {
+  width: 32px;
+  height: 1px;
+  margin: 10px auto;
+  background: #3a3a3a;
+}

@@ -1,0 +1,75 @@
+<app-shell page="Para organizar">
+  <div class="page">
+    <h1>Para organizar</h1>
+    <div class="row new">
+      <input
+        #field
+        class="field"
+        aria-label="Guardar uma ideia"
+        placeholder="Escreva uma ideia ou cole um link"
+        (keydown.enter)="add()"
+      />
+      <label class="btn file"
+        >Foto<input
+          type="file"
+          accept="image/*"
+          multiple
+          aria-label="Guardar fotos"
+          (change)="pick($event)"
+      /></label>
+      <button type="button" class="btn main" (click)="add()">Guardar</button>
+    </div>
+    <div class="grid">
+      @for (i of store.inbox(); track i.id) {
+        <article [attr.data-id]="i.id">
+          @if (i.photo) {
+            <img [src]="photoUrl(i.photo)" [alt]="i.text || 'Foto guardada'" />
+          } @else if (i.type === 'link') {
+            <div class="url">
+              <app-icon class="muted" name="link" [size]="28" />
+              @if (href(i); as url) {
+                <a [href]="url" target="_blank" rel="noopener">{{ i.url }}</a>
+              } @else {
+                <span>{{ i.url }}</span>
+              }
+            </div>
+          }
+          <div class="body">
+            <textarea
+              class="bare"
+              aria-label="Descrição"
+              placeholder="Escreva uma descrição"
+              [rows]="i.type === 'nota' ? 4 : 2"
+              [value]="i.text"
+              (input)="set(i, { text: $any($event.target).value })"
+            ></textarea>
+            <app-select
+              label="Artesanato"
+              [value]="i.craftId"
+              [options]="crafts()"
+              (changed)="set(i, { craftId: $event })"
+            />
+            <div class="actions">
+              <button type="button" class="btn" (click)="toBoard(i)">Pôr no quadro</button>
+              <button type="button" class="btn" (click)="toRecipe(i)">Virar receita</button>
+              <button
+                type="button"
+                class="btn"
+                title="Excluir"
+                aria-label="Excluir"
+                (click)="remove(i)"
+              >
+                <app-icon name="trash" [size]="18" />
+              </button>
+            </div>
+          </div>
+        </article>
+      } @empty {
+        <p class="empty">
+          Tudo organizado. Guarde aqui o que você achar por aí e decida depois. Também dá para colar
+          uma foto com Ctrl+V.
+        </p>
+      }
+    </div>
+  </div>
+</app-shell>

@@ -1,0 +1,118 @@
+.wide {
+  flex: 3 1 560px;
+}
+.narrow {
+  flex: 2 1 320px;
+}
+.columns > .half {
+  flex: 1 1 460px;
+  gap: 12px;
+}
+.dark {
+  --tabs-bg: var(--bg);
+}
+.stack {
+  gap: 6px;
+}
+.center {
+  align-items: center;
+}
+.start {
+  align-self: flex-start;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.size {
+  display: flex;
+  gap: 10px;
+}
+.big {
+  font-size: 24px;
+}
+.others {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--raised);
+}
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.photos > * {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.photo button {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #1d1d1dd9;
+  color: var(--text);
+}
+.thin {
+  min-height: 52px;
+}
+.need {
+  flex: none;
+  width: 68px;
+}
+.unit {
+  flex: none;
+  width: 66px;
+}
+.add {
+  display: flex;
+  gap: 10px;
+}
+.options {
+  border: 1px solid var(--field-line);
+  border-radius: 6px;
+  background: var(--bg);
+  max-height: 270px;
+  overflow-y: auto;
+}
+.options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: 500 15px var(--font);
+  text-align: left;
+}
+.options button:hover {
+  background: var(--raised);
+}
+.options .accent {
+  color: var(--accent);
+}
+.options p {
+  padding: 12px;
+}

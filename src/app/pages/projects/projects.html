@@ -1,0 +1,169 @@
+<app-shell
+  [craft]="craft()"
+  [page]="craft() ? 'Projetos' : 'Receitas'"
+  [section]="craft() ? 'Projetos' : 'Receitas'"
+>
+  <div class="page">
+    <div class="row">
+      <app-tabs
+        label="Artesanato"
+        [boxed]="true"
+        [tabs]="tabs()"
+        [active]="craft() ?? ''"
+        (picked)="pickCraft($event)"
+      />
+      <a class="btn main push" [routerLink]="newLink()">Nova receita</a>
+    </div>
+
+    <div class="row">
+      <h1>{{ craft() ? 'Projetos' : 'Receitas' }}</h1>
+      <div class="search" role="search">
+        <app-select
+          label="Buscar por"
+          [value]="scope()"
+          [options]="scopes"
+          (changed)="scope.set($any($event))"
+        />
+        <input
+          class="field"
+          type="search"
+          aria-label="Buscar projeto"
+          [placeholder]="hints[scope()]"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+        />
+      </div>
+      <app-select
+        label="Filtrar por categoria"
+        [value]="cat()"
+        [options]="cats()"
+        (changed)="cat.set($event)"
+      />
+    </div>
+
+    <app-tabs
+      label="Filtrar por andamento"
+      [tabs]="filters()"
+      [active]="filter()"
+      (picked)="filter.set($any($event))"
+    />
+
+    @if (rows().length) {
+      <div class="scroll-x">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 11%"><span class="hidden">Ação</span></th>
+              @for (c of columns; track c.key) {
+                <th
+                  scope="col"
+                  [style.width]="c.width"
+                  [class.number]="c.key === 'cost'"
+                  [attr.aria-sort]="
+                    sort()?.key === c.key ? (sort()!.dir === 1 ? 'ascending' : 'descending') : null
+                  "
+                >
+                  <button type="button" (click)="sortBy(c.key)">
+                    {{ c.label
+                    }}{{ sort()?.key === c.key ? (sort()!.dir === 1 ? ' ↑' : ' ↓') : '' }}
+                  </button>
+                </th>
+              }
+              <th scope="col" style="width: 4%"><span class="hidden">Excluir</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track r.id) {
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="btn go"
+                    [class.done]="r.status === 'Fazendo'"
+                    [attr.aria-label]="verbs[r.status] + ' ' + r.name"
+                    (click)="next(r)"
+                  >
+                    <app-icon
+                      [name]="r.status === 'Fazendo' ? 'check' : 'play'"
+                      [size]="14"
+                      [weight]="3"
+                      [filled]="r.status !== 'Fazendo'"
+                    />{{ verbs[r.status] }}
+                  </button>
+                </td>
+                <th scope="row">
+                  <a class="name" [routerLink]="['/receita', r.id]">
+                    {{ r.name }}
+                    <small>
+                      @if (craftOf(r); as c) {
+                        <span class="dye" [style.background]="c.color"></span>{{ c.name }}
+                      } @else {
+                        {{ r.recipe }}
+                      }
+                    </small>
+                  </a>
+                </th>
+                <td>{{ r.kind }}</td>
+                <td>{{ r.pattern }}</td>
+                <td>
+                  <span class="status-cell">
+                    <span class="dye" [style.background]="colors[r.status]"></span>
+                    <app-select
+                      [label]="'Andamento de ' + r.name"
+                      [value]="r.status"
+                      [options]="statuses"
+                      (changed)="setStatus(r, $event)"
+                    />
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      title="Não gostei"
+                      [class.accent]="r.disliked"
+                      [attr.aria-pressed]="r.disliked"
+                      [attr.aria-label]="'Não gostei de ' + r.name"
+                      (click)="dislike(r)"
+                    >
+                      <app-icon name="dislike" [size]="18" [filled]="r.disliked" />
+                    </button>
+                  </span>
+                </td>
+                <td
+                  [class.accent]="r.missing && r.status !== 'Concluído'"
+                  [class.muted]="!r.missing || r.status === 'Concluído'"
+                >
+                  {{ materialText(r) }}
+                </td>
+                <td [class.accent]="r.own !== 'Tenho'">{{ r.own }}</td>
+                <td class="number">{{ costText(r) }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    title="Excluir"
+                    [attr.aria-label]="'Excluir ' + r.name"
+                    (click)="remove(r)"
+                  >
+                    <app-icon name="trash" [size]="18" />
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td></td>
+              <td class="muted">{{ countText() }}</td>
+              <td colspan="5"></td>
+              <td class="number">
+                <strong>{{ total() }}</strong>
+              </td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    } @else {
+      <p class="empty">{{ emptyText() }}</p>
+    }
+  </div>
+</app-shell>

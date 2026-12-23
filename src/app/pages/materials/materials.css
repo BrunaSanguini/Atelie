@@ -1,0 +1,107 @@
+.search {
+  flex: 1 1 280px;
+  width: auto;
+}
+.table {
+  min-width: 1080px;
+}
+.table td,
+.table th {
+  height: 62px;
+}
+.dark {
+  --tabs-bg: var(--bg);
+}
+.main-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.main-fields .form {
+  flex: 1 1 520px;
+}
+.photo {
+  flex-direction: column;
+  flex: none;
+  width: 176px;
+  height: 176px;
+}
+.fiber {
+  gap: 8px;
+}
+.fiber .row {
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 42px;
+  border-radius: 6px;
+  background: var(--raised);
+  font-size: 14px;
+}
+.chip button {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 500 14px var(--font);
+}
+.chip.on {
+  padding-right: 10px;
+  background: var(--accent);
+  color: var(--ink);
+}
+.chip .field {
+  width: 52px;
+  height: 30px;
+  padding: 0 6px;
+  border: 0;
+}
+.open {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  text-align: left;
+}
+.open:hover {
+  color: var(--accent);
+}
+.swatch {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.swatch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.have {
+  display: flex;
+  align-items: center;
+  margin-left: -12px;
+}
+.have strong {
+  min-width: 26px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.short {
+  font-weight: 700;
+}

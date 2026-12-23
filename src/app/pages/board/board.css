@@ -1,0 +1,189 @@
+.view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.area {
+  position: relative;
+  width: 3200px;
+  height: 2200px;
+  user-select: none;
+  touch-action: none;
+}
+.float {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+.left {
+  left: 16px;
+}
+.right {
+  right: 28px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--soft);
+}
+.blank {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 40%;
+  text-align: center;
+  pointer-events: none;
+}
+[data-tool='Seta'],
+[data-tool='Traço'],
+[data-tool='Comentário'] {
+  cursor: crosshair;
+}
+[data-tool='Apagar'],
+[data-tool='Apagar'] * {
+  cursor: pointer !important;
+}
+/* Com outra ferramenta, clicar em um campo não começa a digitar */
+.area:not([data-tool='Mover']) :is(textarea, input, select, a, button) {
+  pointer-events: none;
+}
+.piece {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--card);
+  box-shadow: 0 2px 5px #00000066;
+}
+[data-tool='Mover'] .piece {
+  cursor: grab;
+}
+[data-tool='Mover'] .piece:active {
+  cursor: grabbing;
+}
+.piece .bare {
+  width: 100%;
+  user-select: text;
+}
+.foto {
+  padding: 0;
+}
+.foto img {
+  width: 100%;
+  pointer-events: none;
+}
+.nota {
+  background: #e2c68a;
+  color: var(--ink);
+}
+.nota ::placeholder {
+  color: #6b5a34;
+}
+.grow {
+  field-sizing: content;
+  min-height: 74px;
+  resize: none;
+  line-height: 1.45;
+}
+.strong {
+  font-weight: 700;
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.palette > * {
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+}
+.palette button {
+  background: var(--raised);
+  color: var(--soft);
+  font-size: 20px;
+}
+.palette input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 4px;
+}
+.palette input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.corner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border: solid transparent;
+  border-width: 0 3px 3px 0;
+  cursor: ew-resize !important;
+}
+.piece:hover .corner {
+  border-color: #f2f2f2cc;
+}
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: #c9c9c9;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stroke {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.hit {
+  stroke: transparent;
+  stroke-width: 18;
+}
+[data-tool='Apagar'] .hit {
+  pointer-events: stroke;
+}
+.comment {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+}
+.comment button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 16px 2px;
+  background: var(--accent);
+  color: var(--ink);
+}
+.comment textarea {
+  field-sizing: content;
+  width: 210px;
+  min-height: 44px;
+  margin-left: 6px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--ink);
+  font: 400 15px/1.35 var(--font);
+  resize: none;
+}
+[data-tool='Apagar'] .comment button {
+  pointer-events: auto !important;
+}

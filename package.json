@@ -1,0 +1,44 @@
+{
+  "name": "atelie",
+  "version": "1.0.0",
+  "description": "App desktop para organizar projetos de tricô, crochê e ponto cruz",
+  "author": "Bru",
+  "private": true,
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "ng": "ng",
+    "start": "npm run dev",
+    "dev": "concurrently -k -n NG,ELECTRON -c magenta,cyan \"ng serve --port 4300\" \"wait-on tcp:localhost:4300 && npm run electron:dev\"",
+    "electron:dev": "tsc -p electron && electron . --serve",
+    "build": "ng build && tsc -p electron",
+    "electron": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --win",
+    "dist:dir": "npm run build && electron-builder --win --dir"
+  },
+  "dependencies": {
+    "yauzl": "^3.4.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.2.29",
+    "@angular/cli": "^21.2.29",
+    "@angular/common": "^21.2.0",
+    "@angular/compiler": "^21.2.0",
+    "@angular/compiler-cli": "^21.2.0",
+    "@angular/core": "^21.2.0",
+    "@angular/platform-browser": "^21.2.0",
+    "@angular/router": "^21.2.0",
+    "@fontsource-variable/karla": "^5.2.0",
+    "@types/node": "^22.20.5",
+    "@types/yauzl": "^3.4.0",
+    "@types/yazl": "^3.3.1",
+    "concurrently": "^10.0.6",
+    "electron": "^44.10.1",
+    "electron-builder": "26.17.0",
+    "prettier": "^3.8.1",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "typescript": "~5.9.2",
+    "wait-on": "^9.5.1"
+  }
+}

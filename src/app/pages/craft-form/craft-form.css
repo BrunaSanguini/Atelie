@@ -1,0 +1,102 @@
+.wide {
+  flex: 3 1 560px;
+}
+.narrow {
+  flex: 2 1 320px;
+  position: sticky;
+  top: 20px;
+}
+.name {
+  max-width: 360px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.picks {
+  gap: 8px;
+}
+.pick {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+}
+.pick.on {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--text);
+}
+.pick.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--raised);
+  color: var(--text);
+}
+.check .field {
+  flex: none;
+}
+.add {
+  display: flex;
+  gap: 8px;
+}
+.add > .field {
+  max-width: 320px;
+}
+.add .three {
+  flex: 3;
+  max-width: none;
+}
+.add .two {
+  flex: 2;
+}
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--raised);
+}
+.start {
+  align-self: flex-start;
+}
+.sizes {
+  padding-top: 8px;
+  border-top: 1px solid var(--raised);
+}
+.preview {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.preview h2 {
+  padding: 14px 20px;
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 20px;
+}
+.home strong {
+  margin-top: 9px;
+  font-size: 16px;
+}
+.home small {
+  margin-top: 2px;
+  font-size: 13px;
+  color: #9a9a9a;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 20px;
+}

@@ -1,0 +1,210 @@
+<app-shell [page]="editing() ? 'Editar artesanato' : 'Novo artesanato'">
+  <div class="page">
+    <div class="row">
+      <h1>{{ editing() ? 'Editar artesanato' : 'Novo artesanato' }}</h1>
+      <span class="push accent" role="alert">{{
+        confirming()
+          ? 'O artesanato, as listas, o quadro e ' +
+            (removing() === 1 ? '1 projeto' : removing() + ' projetos') +
+            ' serão apagados.'
+          : error()
+      }}</span>
+      @if (editing()) {
+        <button type="button" class="btn" (click)="remove()">
+          {{ confirming() ? 'Confirmar exclusão' : 'Excluir' }}
+        </button>
+      }
+      <a class="btn plain" [routerLink]="editing() ? ['/a', draft().id] : ['/']">Cancelar</a>
+      <button type="button" class="btn main" (click)="save()">Salvar artesanato</button>
+    </div>
+
+    <div class="columns">
+      <div class="wide">
+        <section class="card">
+          <h2>Identidade</h2>
+          <label class="label name"
+            >Nome<input
+              class="field"
+              placeholder="Ex.: Cerâmica"
+              [value]="draft().name"
+              (input)="put({ name: $any($event.target).value })"
+          /></label>
+          <div class="group">
+            <span class="small muted" id="cor">Cor</span>
+            <div class="row picks" role="group" aria-labelledby="cor">
+              @for (c of colors; track c[1]) {
+                <button
+                  type="button"
+                  class="pick"
+                  [class.on]="draft().color === c[1]"
+                  [style.background]="c[1]"
+                  [attr.aria-label]="c[0]"
+                  [attr.aria-pressed]="draft().color === c[1]"
+                  (click)="put({ color: c[1] })"
+                ></button>
+              }
+              <label class="check"
+                ><input
+                  class="field"
+                  type="color"
+                  [value]="draft().color"
+                  (input)="put({ color: $any($event.target).value })"
+                />Outra cor</label
+              >
+            </div>
+          </div>
+          <div class="group">
+            <span class="small muted" id="icone">Ícone</span>
+            <div class="row picks" role="group" aria-labelledby="icone">
+              @for (i of icons; track i[0]) {
+                <button
+                  type="button"
+                  class="pick icon"
+                  [style.background]="draft().icon === i[1] ? draft().color : null"
+                  [style.color]="draft().icon === i[1] ? ink() : null"
+                  [attr.aria-label]="i[0]"
+                  [attr.aria-pressed]="draft().icon === i[1]"
+                  (click)="put({ icon: i[1] })"
+                >
+                  <app-icon [path]="i[1]" [size]="24" />
+                </button>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Categorias de peça</h2>
+          <div class="row picks">
+            @for (c of draft().cats; track c) {
+              <span class="tag"
+                >{{ c
+                }}<button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Remover ' + c"
+                  (click)="removeCat(c)"
+                >
+                  <app-icon name="close" [size]="12" /></button
+              ></span>
+            }
+          </div>
+          <div class="add">
+            <input
+              #cat
+              class="field"
+              aria-label="Nova categoria"
+              placeholder="Ex.: Cozinha"
+              (keydown.enter)="addCat(cat)"
+            /><button type="button" class="btn" (click)="addCat(cat)">Adicionar</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Campos da receita</h2>
+          <p>
+            Nome, designer, categoria, fotos, arquivos, materiais e ferramentas já vêm em toda
+            receita. Aqui entram só os campos próprios deste artesanato.
+          </p>
+          <div class="row picks">
+            <span class="status">Copiar campos de</span>
+            @for (c of copies; track c) {
+              <button type="button" class="btn" (click)="copy(c)">{{ c }}</button>
+            }
+          </div>
+          @for (f of draft().fields; track $index) {
+            <div class="line">
+              <div class="add">
+                <input
+                  class="field three"
+                  aria-label="Nome do campo"
+                  placeholder="Nome do campo"
+                  [value]="f.name"
+                  (input)="setField($index, { name: $any($event.target).value })"
+                />
+                <app-select
+                  class="two"
+                  label="Tipo do campo"
+                  [value]="f.type"
+                  [options]="types"
+                  (changed)="setField($index, { type: $any($event), extra: '' })"
+                />
+                <button
+                  type="button"
+                  class="icon-btn"
+                  title="Subir"
+                  [style.visibility]="$index ? null : 'hidden'"
+                  [attr.aria-label]="'Subir ' + f.name"
+                  (click)="up($index)"
+                >
+                  <app-icon name="up" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Remover ' + f.name"
+                  (click)="removeField($index)"
+                >
+                  <app-icon name="close" [size]="15" />
+                </button>
+              </div>
+              @if (f.type === 'Número') {
+                <input
+                  class="field"
+                  aria-label="Unidade de medida"
+                  placeholder="Unidade, se tiver (ex.: cm)"
+                  [value]="f.extra"
+                  (input)="setField($index, { extra: $any($event.target).value })"
+                />
+              }
+              @if (f.type === 'Lista de opções') {
+                <input
+                  class="field"
+                  aria-label="Opções da lista"
+                  placeholder="Opções separadas por vírgula"
+                  [value]="f.extra"
+                  (input)="setField($index, { extra: $any($event.target).value })"
+                />
+              }
+            </div>
+          }
+          <button type="button" class="btn start" (click)="addField()">Adicionar campo</button>
+          <label class="check sizes"
+            ><input
+              type="checkbox"
+              [checked]="draft().sizes"
+              (change)="put({ sizes: !draft().sizes })"
+            />A receita pode ter vários tamanhos</label
+          >
+        </section>
+      </div>
+
+      <aside class="narrow" aria-label="Prévia">
+        <section class="preview">
+          <h2>Na home</h2>
+          <div class="home dots">
+            <app-craft-icon [craft]="preview()" /><strong>{{
+              draft().name.trim() || 'Sem nome'
+            }}</strong
+            ><small>Nenhum ainda</small>
+          </div>
+        </section>
+        <section class="preview">
+          <h2>Na receita</h2>
+          <div class="fields">
+            @for (f of previewFields(); track $index) {
+              <label class="label"
+                >{{ f.label }}
+                @if (f.options; as options) {
+                  <app-select [value]="options[0] ?? ''" [options]="options" />
+                } @else {
+                  <input class="field" />
+                }
+              </label>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</app-shell>

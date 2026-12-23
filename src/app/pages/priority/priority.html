@@ -1,0 +1,151 @@
+<app-shell page="Prioridade" section="Prioridade">
+  <div class="page">
+    <div class="row">
+      <h1>Prioridade</h1>
+      <app-tabs
+        label="Filtrar por artesanato"
+        [tabs]="tabs()"
+        [active]="craft()"
+        (picked)="craft.set($event)"
+      />
+      <button
+        type="button"
+        class="btn push"
+        [class.ready]="onlyReady()"
+        [attr.aria-pressed]="onlyReady()"
+        (click)="onlyReady.set(!onlyReady())"
+      >
+        Posso começar hoje {{ readyCount() }}
+      </button>
+    </div>
+
+    <ng-template #about let-r>
+      <span class="who">
+        <a [routerLink]="['/receita', r.id]">{{ r.name }}</a>
+        <small
+          ><span class="dye" [style.background]="craftOf(r)?.color"></span
+          >{{ craftOf(r)?.name }}</small
+        >
+      </span>
+    </ng-template>
+    <ng-template #due let-r>
+      @let left = this.left(r.due);
+      <span class="due">
+        <input
+          class="field"
+          type="date"
+          [class.unset]="!r.due"
+          [attr.aria-label]="'Data para terminar ' + r.name"
+          [value]="r.due"
+          (change)="setDue(r, $any($event.target).value)"
+        />
+        <span class="small" [class.accent]="left.near" [class.muted]="!left.near">{{
+          left.text
+        }}</span>
+      </span>
+    </ng-template>
+
+    @if (!onlyReady()) {
+      <section>
+        <h2>Fazendo agora</h2>
+        <ul>
+          @for (r of doing(); track r.id) {
+            <li class="first">
+              <ng-container
+                [ngTemplateOutlet]="about"
+                [ngTemplateOutletContext]="{ $implicit: r }"
+              />
+              <span class="state" [class.accent]="pending(r)" [class.good]="!pending(r)">{{
+                pending(r) || 'Tenho tudo'
+              }}</span>
+              <ng-container [ngTemplateOutlet]="due" [ngTemplateOutletContext]="{ $implicit: r }" />
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-label]="'Pausar ' + r.name"
+                (click)="pause(r)"
+              >
+                Pausar
+              </button>
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-label]="'Concluir ' + r.name"
+                (click)="finish(r)"
+              >
+                <app-icon class="good" name="check" [size]="14" [weight]="3" />Concluir
+              </button>
+            </li>
+          } @empty {
+            <li class="none muted">Nada em andamento. Comece um projeto da fila abaixo.</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section>
+      <div class="row">
+        <h2>Próximos</h2>
+        @if (queue().length > 1) {
+          <span class="status">Arraste para mudar a ordem</span>
+        }
+      </div>
+      <ol
+        #list
+        (pointermove)="drag($event, list)"
+        (pointerup)="dragging.set(null)"
+        (pointercancel)="dragging.set(null)"
+      >
+        @for (r of queue(); track r.id) {
+          <li [attr.data-row]="r.id" [class.dragging]="dragging() === r.id">
+            <button
+              type="button"
+              class="icon-btn grip"
+              title="Arraste, ou use as setas do teclado"
+              [attr.aria-label]="'Mover ' + r.name + ', posição ' + position(r)"
+              (pointerdown)="grab($event, r)"
+              (keydown)="byKey($event, $index)"
+            >
+              <svg
+                width="16"
+                height="20"
+                viewBox="0 0 16 20"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <circle cx="5" cy="4" r="1.7" />
+                <circle cx="11" cy="4" r="1.7" />
+                <circle cx="5" cy="10" r="1.7" />
+                <circle cx="11" cy="10" r="1.7" />
+                <circle cx="5" cy="16" r="1.7" />
+                <circle cx="11" cy="16" r="1.7" />
+              </svg>
+            </button>
+            <strong class="n">{{ position(r) }}</strong>
+            <ng-container [ngTemplateOutlet]="about" [ngTemplateOutletContext]="{ $implicit: r }" />
+            <span class="state wide" [class.accent]="pending(r)" [class.good]="!pending(r)">{{
+              pending(r) || 'Pronto para começar'
+            }}</span>
+            <ng-container [ngTemplateOutlet]="due" [ngTemplateOutletContext]="{ $implicit: r }" />
+            <button
+              type="button"
+              class="btn"
+              [attr.aria-label]="'Começar ' + r.name"
+              (click)="start(r)"
+            >
+              <app-icon class="accent" name="play" [size]="14" [filled]="true" />Começar
+            </button>
+          </li>
+        } @empty {
+          <li class="none muted">
+            {{
+              onlyReady()
+                ? 'Nenhum projeto da fila está com a receita e os materiais completos.'
+                : 'A fila está vazia. Os projetos em Quero fazer aparecem aqui.'
+            }}
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+</app-shell>

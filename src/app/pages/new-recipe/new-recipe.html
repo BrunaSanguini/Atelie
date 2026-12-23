@@ -1,0 +1,286 @@
+<app-shell [craft]="item().id" page="Nova receita" section="Projetos">
+  <div class="page">
+    <div class="row">
+      <h1>Nova receita</h1>
+      <span class="push accent" role="alert">{{ error() }}</span>
+      <a class="btn plain" [routerLink]="['/a', item().id, 'projetos']">Cancelar</a>
+      <button type="button" class="btn main" (click)="save()">Salvar receita</button>
+    </div>
+
+    <div class="columns">
+      <div class="wide">
+        <section class="card">
+          <h2>Sobre a receita</h2>
+          <div class="form">
+            <label class="label"
+              >Nome da receita<input
+                class="field"
+                [value]="name()"
+                (input)="name.set($any($event.target).value); error.set('')"
+            /></label>
+            <label class="label"
+              >Designer<input
+                class="field"
+                placeholder="Quem escreveu a receita"
+                [value]="designer()"
+                (input)="designer.set($any($event.target).value)"
+            /></label>
+          </div>
+          <div class="stack">
+            <span class="small muted">Artesanato</span
+            ><app-tabs
+              class="dark"
+              label="Artesanato"
+              [boxed]="true"
+              [tabs]="crafts()"
+              [active]="item().id"
+              (picked)="pickCraft($event)"
+            />
+          </div>
+          <div class="form">
+            <label class="label"
+              >Categoria<app-select
+                [value]="shownCat()"
+                [options]="cats()"
+                (changed)="cat.set($event)"
+            /></label>
+            @if (kindOptions().length) {
+              <label class="label"
+                >Tipo de peça<app-select
+                  [value]="shownKind()"
+                  [options]="kindOptions()"
+                  (changed)="kind.set($event)"
+              /></label>
+            }
+            <label class="label"
+              >Padrão<input
+                class="field"
+                placeholder="Ex.: barra 2×2"
+                [value]="pattern()"
+                (input)="pattern.set($any($event.target).value)"
+            /></label>
+            @for (f of fields(); track f.key) {
+              <label class="label">
+                {{ f.label }}
+                @if (f.options; as options) {
+                  <app-select
+                    [value]="valueOf(f)"
+                    [options]="['', ...options]"
+                    (changed)="setDetail(f.key, $event)"
+                  />
+                } @else {
+                  <input
+                    class="field"
+                    [placeholder]="f.hint ?? ''"
+                    [value]="valueOf(f)"
+                    (input)="setDetail(f.key, $any($event.target).value)"
+                  />
+                }
+              </label>
+            }
+            <label class="label"
+              >Já tenho a receita?<app-select
+                [value]="own()"
+                [options]="['Sim', 'Não']"
+                (changed)="own.set($event)"
+            /></label>
+            @if (own() === 'Não') {
+              <label class="label"
+                >Valor da receita<app-select
+                  [value]="price()"
+                  [options]="['De graça', 'Paga']"
+                  (changed)="price.set($event)"
+              /></label>
+            }
+          </div>
+        </section>
+
+        @if (hasSizes()) {
+          <section class="card">
+            <h2>Tamanhos</h2>
+            @for (z of sizes(); track $index) {
+              <div class="size">
+                <input
+                  class="field"
+                  aria-label="Nome do tamanho"
+                  placeholder="Ex.: M ou 37 a 38"
+                  [value]="z.name"
+                  (input)="setSize($index, { name: $any($event.target).value })"
+                />
+                <input
+                  class="field"
+                  aria-label="Medida da peça"
+                  placeholder="Medida da peça"
+                  [value]="z.measure"
+                  (input)="setSize($index, { measure: $any($event.target).value })"
+                />
+                @if (yarn()) {
+                  <input
+                    class="field"
+                    aria-label="Metros de linha"
+                    placeholder="Metros de linha"
+                    [value]="z.meters"
+                    (input)="setSize($index, { meters: $any($event.target).value })"
+                  />
+                }
+                <button
+                  type="button"
+                  class="icon-btn"
+                  aria-label="Remover tamanho"
+                  (click)="removeSize($index)"
+                >
+                  <app-icon name="close" [size]="15" />
+                </button>
+              </div>
+            }
+            <button type="button" class="btn start" (click)="addSize()">Adicionar tamanho</button>
+          </section>
+        }
+        @if (cross()) {
+          <section class="card">
+            <h2>Tamanho do bordado</h2>
+            @if (embroidery(); as e) {
+              <strong class="big" aria-live="polite">{{ e.size }}</strong>
+              <p>{{ e.cut }}</p>
+              <div class="others">
+                @for (o of e.others; track o.ct) {
+                  <div [class.good]="o.ct === e.count">
+                    <span class="small muted">{{ o.ct }} ct</span><br />{{ o.size }}
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="muted">Preencha a largura e a altura em pontos.</p>
+            }
+          </section>
+        }
+      </div>
+
+      <div class="narrow">
+        <section class="card">
+          <h2>Fotos</h2>
+          <div class="photos">
+            @for (p of photos(); track p.id) {
+              <div class="photo">
+                <img [src]="photoUrl(p.id)" [alt]="p.name" /><button
+                  type="button"
+                  aria-label="Remover foto"
+                  (click)="photos.set(without(photos(), p))"
+                >
+                  <app-icon name="close" [size]="13" [weight]="2.5" />
+                </button>
+              </div>
+            }
+            <label class="file drop"
+              ><span class="stack center"
+                ><app-icon class="muted" name="photo" [size]="26" />Adicionar</span
+              ><input
+                type="file"
+                accept="image/*"
+                multiple
+                aria-label="Adicionar fotos"
+                (change)="addPhotos($event)"
+            /></label>
+          </div>
+        </section>
+        <section class="card">
+          <h2>Arquivos</h2>
+          @for (f of files(); track f.id) {
+            <div class="item">
+              <app-icon class="muted" name="file" /><span class="grow">{{ f.name }}</span
+              ><button
+                type="button"
+                class="icon-btn"
+                aria-label="Remover arquivo"
+                (click)="files.set(without(files(), f))"
+              >
+                <app-icon name="close" [size]="15" />
+              </button>
+            </div>
+          }
+          <label class="file drop thin"
+            >Adicionar arquivo<input
+              type="file"
+              multiple
+              aria-label="Adicionar arquivos"
+              (change)="addFiles($event)"
+          /></label>
+        </section>
+      </div>
+    </div>
+
+    <div class="columns">
+      @for (g of groups(); track g.title) {
+        <section class="card half">
+          <div class="row">
+            <h2>{{ g.title }}</h2>
+            <span class="push status">{{ g.summary }}</span>
+          </div>
+          <div>
+            @for (r of g.rows; track r.link.name) {
+              <div class="item">
+                <span class="grow stack"
+                  ><strong>{{ r.link.name }}</strong
+                  ><span class="small" [class.good]="r.ok" [class.accent]="!r.ok">{{
+                    r.note
+                  }}</span></span
+                >
+                <input
+                  class="field need"
+                  inputmode="decimal"
+                  [attr.aria-label]="'Quantidade de ' + r.link.name"
+                  [value]="r.link.need"
+                  (change)="setNeed(r.link, $any($event.target).value)"
+                />
+                <span class="unit status">{{ r.unit }}</span>
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Remover ' + r.link.name"
+                  (click)="unlink(r.link)"
+                >
+                  <app-icon name="close" [size]="15" />
+                </button>
+              </div>
+            }
+          </div>
+          <div class="add">
+            <input
+              class="field"
+              [attr.aria-label]="'Adicionar em ' + g.title"
+              [placeholder]="g.hint"
+              [value]="g.text"
+              (input)="search.set({ tool: g.tool, text: $any($event.target).value, all: false })"
+              (keydown.enter)="enter(g.tool)"
+            />
+            <button
+              type="button"
+              class="btn"
+              [attr.aria-expanded]="g.showing"
+              (click)="search.set({ tool: g.tool, text: '', all: !g.showing })"
+            >
+              Minha lista
+            </button>
+          </div>
+          @if (g.showing) {
+            <div class="options">
+              @for (o of g.options; track o.id) {
+                <button type="button" (click)="link(g.tool, o.name, o.id)">
+                  <span>{{ o.name }}</span
+                  ><span class="small muted">{{ o.have }}</span>
+                </button>
+              }
+              @if (g.text.trim(); as typed) {
+                <button type="button" class="accent" (click)="link(g.tool, typed)">
+                  Adicionar “{{ typed }}” só pelo nome
+                </button>
+              } @else if (!g.options.length) {
+                <p class="muted">Nada na sua lista por aqui.</p>
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </div>
+</app-shell>

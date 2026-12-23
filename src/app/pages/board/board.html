@@ -1,0 +1,182 @@
+<app-shell [craft]="craft()" page="Quadro" [nav]="false">
+  <ng-container tools>
+    @for (t of tools; track t.name) {
+      <button
+        type="button"
+        class="tool"
+        [class.on]="tool() === t.name"
+        [attr.aria-pressed]="tool() === t.name"
+        (click)="tool.set(t.name)"
+      >
+        <span><app-icon [name]="t.icon" /></span>{{ t.name }}
+      </button>
+    }
+    <div class="divider"></div>
+    <label class="tool file"
+      ><span><app-icon name="photo" /></span>Foto<input
+        type="file"
+        accept="image/*"
+        multiple
+        aria-label="Adicionar fotos"
+        (change)="pickFiles($event)"
+    /></label>
+    @for (a of add; track a.type) {
+      <button type="button" class="tool" (click)="addItem(a.type)">
+        <span><app-icon [name]="a.icon" /></span>{{ a.label }}
+      </button>
+    }
+  </ng-container>
+
+  <div class="float left">
+    <app-tabs label="Quadro de" [tabs]="crafts()" [active]="craft()" (picked)="pickCraft($event)" />
+  </div>
+  @if (hint()) {
+    <div class="float right">{{ hint() }}</div>
+  }
+  @if (empty()) {
+    <p class="blank empty">
+      Quadro em branco. Cole uma foto com Ctrl+V, arraste arquivos para cá ou use a barra ao lado.
+    </p>
+  }
+
+  <div class="view">
+    <div
+      #area
+      class="area dots"
+      [attr.data-tool]="tool()"
+      (pointerdown)="down($event)"
+      (pointermove)="move($event)"
+      (pointerup)="up($event)"
+      (pointercancel)="cancel()"
+      (dragover)="$event.preventDefault()"
+      (drop)="dropFiles($event)"
+    >
+      @for (i of board().items; track i.id) {
+        <div
+          class="piece"
+          [class]="i.type"
+          [attr.data-item]="i.id"
+          [attr.data-id]="i.id"
+          [style.left.px]="i.x"
+          [style.top.px]="i.y"
+          [style.width.px]="i.w"
+        >
+          @switch (i.type) {
+            @case ('foto') {
+              <img
+                [src]="photoUrl(i.photo)"
+                [alt]="i.text || 'Foto do quadro'"
+                draggable="false"
+                (load)="measure()"
+              />
+            }
+            @case ('nota') {
+              <textarea
+                class="bare grow"
+                aria-label="Nota"
+                placeholder="Escreva sua ideia"
+                [value]="i.text"
+                (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
+              ></textarea>
+            }
+            @case ('lista') {
+              <textarea
+                class="bare grow"
+                aria-label="Lista"
+                placeholder="Um item por linha"
+                [value]="i.text"
+                (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
+              ></textarea>
+            }
+            @case ('link') {
+              <input
+                class="bare strong"
+                aria-label="Título do link"
+                placeholder="Título"
+                [value]="i.text"
+                (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
+              />
+              <input
+                class="bare muted"
+                aria-label="Endereço"
+                placeholder="Cole o endereço"
+                [value]="i.url"
+                (input)="setItem(i.id, { url: $any($event.target).value }, i.id + 'url')"
+              />
+              @if (href(i.url); as url) {
+                <a [href]="url" target="_blank" rel="noopener">Abrir no navegador</a>
+              }
+            }
+            @case ('receita') {
+              @if (projectOf(i); as p) {
+                <strong>{{ p.name }}</strong><span class="small muted"
+                  >{{ p.kind }}, {{ p.status.toLowerCase() }}</span
+                ><a [routerLink]="['/receita', p.id]">Abrir receita</a>
+              } @else {
+                <app-select
+                  label="Receita do cartão"
+                  value=""
+                  [options]="projects()"
+                  (changed)="setItem(i.id, { projectId: $event })"
+                />
+              }
+            }
+            @case ('cores') {
+              <div class="palette">
+                @for (c of i.colors; track $index) {
+                  <input
+                    type="color"
+                    [attr.aria-label]="'Cor ' + ($index + 1)"
+                    [value]="c"
+                    (input)="setColor(i, $index, $any($event.target).value)"
+                  />
+                }
+                <button type="button" aria-label="Adicionar cor" (click)="addColor(i)">+</button>
+              </div>
+            }
+          }
+          <span class="corner" data-size title="Arraste para mudar o tamanho"></span>
+        </div>
+      }
+      <svg class="lines" aria-hidden="true">
+        @for (a of arrows(); track a.id) {
+          <g [attr.data-line]="a.id">
+            <path class="hit" [attr.d]="a.d" />
+            <path [attr.d]="a.d" />
+          </g>
+        }
+        @for (s of strokes(); track s.id) {
+          <g [attr.data-line]="s.id" class="stroke">
+            <path class="hit" [attr.d]="s.d" />
+            <path [attr.d]="s.d" />
+          </g>
+        }
+      </svg>
+      @for (c of comments(); track c.id) {
+        <div
+          class="comment"
+          [attr.data-comment]="c.id"
+          [attr.data-id]="c.id"
+          [style.left.px]="c.x"
+          [style.top.px]="c.y"
+        >
+          <button
+            type="button"
+            [attr.aria-label]="c.open ? 'Fechar comentário' : 'Abrir comentário'"
+            (click)="setComment(c.id, { open: !c.open })"
+          >
+            <app-icon name="chat" [size]="15" />
+          </button>
+          @if (c.open) {
+            <textarea
+              aria-label="Comentário"
+              placeholder="Escreva um comentário"
+              [value]="c.text"
+              (input)="setComment(c.id, { text: $any($event.target).value })"
+            ></textarea>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</app-shell>
