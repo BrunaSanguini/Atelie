@@ -1,7 +1,9 @@
-import { Component, computed, input, output, signal } from '@angular/core';
-import type { BoardItem, TextAlign } from '../../../../shared/models';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
+import type { Board, BoardItem, BoardLabel, TextAlign } from '../../../../shared/models';
 import { CRAFT_COLORS, IconName } from '../../core/catalog';
 import { Icon } from '../../ui/icon';
+import { ColorPicker } from './color-picker';
+import { LabelMenu } from './label-menu';
 
 export type BoardAct = 'voltar' | 'duplicar' | 'frente' | 'tras' | 'comentar' | 'titulo' | 'apagar';
 export interface TextCommand {
@@ -10,7 +12,7 @@ export interface TextCommand {
   /** Escreve no cursor, em vez de mudar o que já está escrito */
   insert?: boolean;
 }
-type Panel = 'estilo' | 'inserir' | 'link' | 'cor' | 'mais';
+type Panel = 'estilo' | 'inserir' | 'link' | 'cor' | 'etiquetas' | 'reacoes' | 'codigo' | 'mais';
 
 const MARKS: { name: string; label: string; letter: string; keys: string }[] = [
   { name: 'bold', label: 'Negrito', letter: 'B', keys: ' (Ctrl+B)' },
@@ -36,6 +38,24 @@ const TEXT_COLORS: [string, string][] = [
   ['Branco', '#ffffff'],
 ];
 const COLORS: [string, string][] = [...CRAFT_COLORS, ['Branco', '#F2F2F2'], ['Grafite', '#2A2A2A']];
+const CODES = [
+  { value: 'hex', label: 'HEX' },
+  { value: 'rgb', label: 'RGB' },
+  { value: 'hsl', label: 'HSL' },
+  { value: 'off', label: 'Sem código' },
+] as const;
+const REACTIONS: [string, string][] = [
+  ['Amei', '❤️'],
+  ['Gostei', '👍'],
+  ['Não gostei', '👎'],
+  ['Favorito', '⭐'],
+  ['Lindo', '😍'],
+  ['Em dúvida', '🤔'],
+  ['Feito', '✅'],
+  ['Comprar', '🛒'],
+  ['Tricô ou crochê', '🧶'],
+  ['Costura', '🧵'],
+];
 const NEXT: Record<TextAlign, TextAlign> = { left: 'center', center: 'right', right: 'left' };
 const ALIGN_LABEL: Record<TextAlign, string> = {
   left: 'à esquerda',
@@ -46,12 +66,11 @@ const ALIGN_LABEL: Record<TextAlign, string> = {
 /** Barra lateral do quadro enquanto algo está selecionado */
 @Component({
   selector: 'app-format-bar',
-  imports: [Icon],
+  imports: [Icon, ColorPicker, LabelMenu],
   host: {
     '(mousedown)': 'keepFocus($event)',
     '(document:pointerdown)': 'outside($event)',
     '(document:selectionchange)': 'read()',
-    '(document:keydown.escape)': 'panel.set(null)',
   },
   templateUrl: './format-bar.html',
   styleUrls: ['../../ui/tool.css', './format-bar.css'],
@@ -60,15 +79,27 @@ export class FormatBar {
   readonly items = input.required<readonly BoardItem[]>();
   /** Quantos selecionados, contando setas e traços */
   readonly count = input.required<number>();
+  readonly board = input.required<Board>();
+  readonly craft = input('');
+  /** Id do cartão de cor recém-criado, que já abre com a escolha da cor */
+  readonly fresh = input('');
   readonly command = output<TextCommand>();
   readonly patch = output<{ patch: Partial<BoardItem>; group?: string }>();
   readonly act = output<BoardAct>();
+  readonly reacted = output<{ emoji: string; on: boolean }>();
+  readonly labelCreated = output<BoardLabel>();
+  readonly labelToggled = output<{ id: string; on: boolean }>();
+  readonly labelChanged = output<{ id: string; patch: Partial<BoardLabel> }>();
+  readonly labelRemoved = output<string>();
+  readonly labelShown = output<string>();
 
   protected readonly marks = MARKS;
   protected readonly lists = LISTS;
   protected readonly blocks = BLOCKS;
   protected readonly textColors = TEXT_COLORS;
   protected readonly colors = COLORS;
+  protected readonly codes = CODES;
+  protected readonly reactions = REACTIONS;
   protected readonly alignLabel = ALIGN_LABEL;
 
   protected readonly single = computed(() => (this.count() === 1 ? this.items()[0] : undefined));
@@ -76,6 +107,13 @@ export class FormatBar {
     const item = this.single();
     return item?.type === 'nota' ? item : undefined;
   });
+  protected readonly swatch = computed(() => {
+    const item = this.single();
+    return item?.type === 'cor' ? item : undefined;
+  });
+  protected readonly codeLabel = computed(
+    () => CODES.find((c) => c.value === (this.swatch()?.code ?? 'hex'))!.label,
+  );
   protected readonly colorable = computed(() => this.items().some((i) => i.type !== 'foto'));
   protected readonly color = computed(() => this.items().find((i) => i.color)?.color ?? '');
   protected readonly align = computed<TextAlign>(() => this.note()?.align ?? 'left');
@@ -85,6 +123,25 @@ export class FormatBar {
   protected readonly on = signal<ReadonlySet<string>>(new Set());
   protected readonly hasText = signal(false);
   private range: Range | null = null;
+
+  constructor() {
+    effect(() => {
+      if (!this.fresh()) return;
+      this.top.set(64);
+      this.panel.set('cor');
+    });
+  }
+
+  /** Fecha o que estiver aberto. Devolve se havia algo */
+  close(): boolean {
+    const open = !!this.panel();
+    this.panel.set(null);
+    return open;
+  }
+
+  protected hasReaction(emoji: string): boolean {
+    return this.items().every((i) => i.reactions?.includes(emoji));
+  }
 
   /** Lê a formatação de onde está o cursor */
   protected read(): void {
@@ -100,7 +157,7 @@ export class FormatBar {
 
   protected toggle(panel: Panel, event: Event): void {
     const button = event.currentTarget as Element;
-    this.top.set(Math.max(52, Math.min(button.getBoundingClientRect().top, innerHeight - 330)));
+    this.top.set(Math.max(52, Math.min(button.getBoundingClientRect().top, innerHeight - 340)));
     this.panel.update((p) => (p === panel ? null : panel));
   }
   protected run(name: string, value?: string, insert = false): void {
@@ -114,6 +171,9 @@ export class FormatBar {
   protected do(act: BoardAct): void {
     this.panel.set(null);
     this.act.emit(act);
+  }
+  protected react(emoji: string): void {
+    this.reacted.emit({ emoji, on: !this.hasReaction(emoji) });
   }
   protected nextAlign(): void {
     this.patch.emit({ patch: { align: NEXT[this.align()] } });

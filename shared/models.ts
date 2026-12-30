@@ -138,7 +138,7 @@ export interface CraftList {
   items: ListItem[];
 }
 
-export type BoardItemType = 'nota' | 'lista' | 'link' | 'foto' | 'receita' | 'cores';
+export type BoardItemType = 'nota' | 'lista' | 'link' | 'foto' | 'receita' | 'cor' | 'cores';
 
 export interface BoardItem {
   id: string;
@@ -150,8 +150,15 @@ export interface BoardItem {
   url: string;
   photo: string | null;
   projectId?: string;
+  /** Paleta com várias cores (`cores`), do tempo em que não havia o cartão de uma cor (`cor`) */
   colors?: string[];
-  /** Cor de fundo escolhida */
+  /** Cartão de cor: como mostrar o código. Sem valor = hex */
+  code?: 'hex' | 'rgb' | 'hsl' | 'off';
+  noCaption?: boolean;
+  /** Ids das etiquetas do quadro */
+  labels?: string[];
+  reactions?: string[];
+  /** Cor de fundo escolhida, ou a cor do cartão de cor */
   color?: string;
   /** Tamanho do conteúdo: 2 = letras, espaços e botões com o dobro do tamanho */
   scale?: number;
@@ -171,8 +178,15 @@ export type TextAlign = 'left' | 'center' | 'right';
 /** Ponta de uma seta: um item do quadro ou um ponto livre */
 export type ArrowEnd = { id: string } | { x: number; y: number };
 
+export interface BoardLabel {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface Board {
   items: BoardItem[];
+  labels?: BoardLabel[];
   arrows: { id: string; from: ArrowEnd; to: ArrowEnd }[];
   strokes: { id: string; points: [number, number][] }[];
   /** Posição relativa ao item quando `on` existe */

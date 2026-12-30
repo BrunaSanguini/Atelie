@@ -13,18 +13,27 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import type { ArrowEnd, Board, BoardItem, BoardItemType } from '../../../../shared/models';
+import type {
+  ArrowEnd,
+  Board,
+  BoardItem,
+  BoardItemType,
+  BoardLabel,
+} from '../../../../shared/models';
 import { IconName } from '../../core/catalog';
 import { spotlight } from '../../core/spotlight';
 import { Store, photoUrl } from '../../core/store';
 import { newId } from '../../core/text';
+import { Toast } from '../../core/toast';
 import { imagesOf, pickedFiles } from '../../ui/files';
 import { Icon } from '../../ui/icon';
 import { Select } from '../../ui/select';
 import { Shell } from '../../ui/shell';
 import { Tabs } from '../../ui/tabs';
 import { BoardList } from './board-list';
+import { colorCode, colorName, isLightColor, parseColor } from './colors';
 import { BoardAct, FormatBar, TextCommand } from './format-bar';
 import {
   Box,
@@ -75,9 +84,10 @@ const ADD: { label: string; type: BoardItemType; icon: IconName }[] = [
   { label: 'Link', type: 'link', icon: 'link' },
   { label: 'Lista', type: 'lista', icon: 'list' },
   { label: 'Receita', type: 'receita', icon: 'recipe' },
-  { label: 'Cores', type: 'cores', icon: 'boxes' },
+  { label: 'Cores', type: 'cor', icon: 'palette' },
 ];
 const NOTE_COLOR = '#e2c68a';
+const FIRST_COLOR = '#9A7342';
 /** Menos que isso, em pixels, é clique e não arrasto */
 const DRAG_START = 4;
 const FIELDS = 'textarea, input, select, [contenteditable=true]';
@@ -88,7 +98,17 @@ const cameras = new Map<string, Camera>();
 /** Quadro livre: fotos, notas, listas, setas, traços e comentários */
 @Component({
   selector: 'app-board',
-  imports: [Shell, Tabs, Select, Icon, RouterLink, BoardList, FormatBar, RichText],
+  imports: [
+    NgTemplateOutlet,
+    Shell,
+    Tabs,
+    Select,
+    Icon,
+    RouterLink,
+    BoardList,
+    FormatBar,
+    RichText,
+  ],
   // Mover e soltar valem no documento todo: o arrasto pode passar por cima da barra
   host: {
     '(document:paste)': 'paste($event)',
@@ -107,6 +127,8 @@ export class BoardPage {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
+  private readonly toast = inject(Toast);
+  private readonly bar = viewChild(FormatBar);
   private readonly lists = viewChildren(BoardList);
   readonly craft = input.required<string>();
   readonly item = input<string>();
@@ -155,6 +177,9 @@ export class BoardPage {
   );
   /** Item em que se está escrevendo */
   protected readonly editing = signal('');
+  /** Cartão de cor recém-criado */
+  protected readonly fresh = signal('');
+  protected readonly craftName = computed(() => this.store.craft(this.craft())?.name ?? '');
   protected readonly marquee = signal<Box | null>(null);
 
   private readonly heights = signal<Record<string, number>>({});
@@ -246,8 +271,7 @@ export class BoardPage {
       ...this.comments().map((c) => ({ x: c.x, y: c.y, w: 32, h: 32 })),
     ]);
   }
-  protected showAll(): void {
-    const box = this.bounds();
+  protected showAll(box = this.bounds()): void {
     if (!box) return this.resetZoom();
     const m = this.middle();
     const z = clamp(Math.min((2 * m.x - 80) / box.w, (2 * m.y - 160) / box.h), 0.1, 1);
@@ -363,6 +387,7 @@ export class BoardPage {
   protected keydown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     if (document.querySelector('dialog[open]')) return;
+    if (event.key === 'Escape' && this.bar()?.close()) return;
     if (event.key === 'Escape') return this.editing() ? this.stopEditing() : this.clear();
     const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
     const key = event.key.toLowerCase();
@@ -433,11 +458,21 @@ export class BoardPage {
   }
 
   protected fill(item: BoardItem): string | null {
-    return item.type === 'foto' ? null : (item.color ?? (item.type === 'nota' ? NOTE_COLOR : null));
+    return item.type === 'foto' || item.type === 'cor'
+      ? null
+      : (item.color ?? (item.type === 'nota' ? NOTE_COLOR : null));
   }
   protected isLight(item: BoardItem): boolean {
     const color = this.fill(item);
-    return !!color && luminance(color) > 0.2;
+    return !!color && isLightColor(color);
+  }
+  protected readonly isLightColor = isLightColor;
+  protected code(item: BoardItem): string {
+    const format = item.code ?? 'hex';
+    return format === 'off' ? '' : colorCode(item.color!, format);
+  }
+  protected labelsOf(item: BoardItem): BoardLabel[] {
+    return (this.board().labels ?? []).filter((l) => item.labels?.includes(l.id));
   }
   protected html(item: BoardItem): string {
     return item.html ?? toHtml(item.text);
@@ -463,15 +498,72 @@ export class BoardPage {
       `comentario:${id}`,
     );
   }
-  private setSelected(patch: Partial<BoardItem>, group = ''): void {
+  private setSelected(
+    patch: Partial<BoardItem> | ((item: BoardItem) => Partial<BoardItem>),
+    group = '',
+  ): void {
     const ids = this.selected();
     this.change(
-      { items: this.board().items.map((i) => (ids.has(i.id) ? { ...i, ...patch } : i)) },
+      {
+        items: this.board().items.map((i) =>
+          ids.has(i.id) ? { ...i, ...(typeof patch === 'function' ? patch(i) : patch) } : i,
+        ),
+      },
       group,
     );
   }
   protected styleSelected(change: { patch: Partial<BoardItem>; group?: string }): void {
-    this.setSelected(change.patch, change.group && `${change.group}:${[...this.selected()]}`);
+    const { color } = change.patch;
+    const group = change.group && `${change.group}:${[...this.selected()]}`;
+    this.setSelected(color ? (i) => recolored(i, color) : change.patch, group);
+  }
+  /** Código digitado no próprio cartão. Se não for uma cor, volta o anterior */
+  protected writeCode(item: BoardItem, field: HTMLInputElement): void {
+    const format = item.code === 'off' ? 'hex' : item.code;
+    const color = parseColor(field.value, format);
+    if (color && field.value !== this.code(item)) this.setItem(item.id, recolored(item, color));
+    const now = this.board().items.find((i) => i.id === item.id);
+    if (now) field.value = this.code(now);
+  }
+
+  // ---------------------------------------------------------------- etiquetas e reações
+
+  protected createLabel(label: BoardLabel): void {
+    const ids = this.selected();
+    this.change({
+      labels: [...(this.board().labels ?? []), label],
+      items: this.board().items.map((i) =>
+        ids.has(i.id) ? { ...i, labels: [...(i.labels ?? []), label.id] } : i,
+      ),
+    });
+  }
+  protected toggleLabel({ id, on }: { id: string; on: boolean }): void {
+    this.setSelected((i) => ({ labels: toggled(i.labels, id, on) }));
+  }
+  protected react({ emoji, on }: { emoji: string; on: boolean }): void {
+    this.setSelected((i) => ({ reactions: toggled(i.reactions, emoji, on) }));
+  }
+  protected changeLabel({ id, patch }: { id: string; patch: Partial<BoardLabel> }): void {
+    this.change({
+      labels: this.board().labels?.map((l) => (l.id === id ? { ...l, ...patch } : l)),
+    });
+  }
+  protected removeLabel(id: string): void {
+    const b = this.board();
+    const name = b.labels?.find((l) => l.id === id)?.name;
+    this.change({
+      labels: b.labels?.filter((l) => l.id !== id),
+      items: b.items.map((i) =>
+        i.labels?.includes(id) ? { ...i, labels: toggled(i.labels, id, false) } : i,
+      ),
+    });
+    this.toast.show(`Etiqueta “${name}” excluída.`, true);
+  }
+  protected showLabel(id: string): void {
+    const used = this.board().items.filter((i) => i.labels?.includes(id));
+    this.stopEditing();
+    this.marked.set(new Set(used.map((i) => i.id)));
+    this.showAll(around(used.map((i) => this.itemBox(i))));
   }
   protected remove(ids: ReadonlySet<string>): void {
     const gone = (e: ArrowEnd) => 'id' in e && ids.has(e.id);
@@ -579,7 +671,7 @@ export class BoardPage {
       photo: null,
       ...extra,
     };
-    if (type === 'cores') item.colors = ['#E3B7BE', '#E2C68A', '#BCD0A6', '#B1BFDB'];
+    if (type === 'cor') Object.assign(item, { color: FIRST_COLOR, text: colorName(FIRST_COLOR) });
     if (type === 'lista') item.rows = [{ id: newId(), text: '', done: false }];
     this.stopEditing();
     this.change({ items: [...this.board().items, item] });
@@ -590,6 +682,7 @@ export class BoardPage {
   /** Cria e já deixa pronto para escrever */
   protected create(type: BoardItemType): void {
     const id = this.addItem(type);
+    if (type === 'cor') return this.fresh.set(id);
     this.later(() => {
       const field = this.fieldAt(id);
       if (field) this.edit(id, field);
@@ -657,6 +750,7 @@ export class BoardPage {
 
   protected down(event: PointerEvent): void {
     const target = event.target as Element;
+    this.fresh.set('');
     // Mover a tela: mão, espaço, botão do meio ou botão direito
     if (event.button === 1 || event.button === 2 || this.space() || this.tool() === 'Mão') {
       this.action = { kind: 'pan', from: this.onScreen(event), camera: this.camera() };
@@ -823,11 +917,12 @@ export class BoardPage {
   }
 }
 
-/** Brilho de uma cor, de 0 a 1, para escolher letra clara ou escura */
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+/** Muda a cor. A legenda acompanha enquanto for o nome sugerido */
+function recolored(item: BoardItem, color: string): Partial<BoardItem> {
+  if (item.type !== 'cor' || item.text !== colorName(item.color!)) return { color };
+  return { color, text: colorName(color) };
+}
+function toggled(list: string[] | undefined, value: string, on: boolean): string[] {
+  const others = (list ?? []).filter((x) => x !== value);
+  return on ? [...others, value] : others;
 }

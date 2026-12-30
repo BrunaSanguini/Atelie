@@ -111,3 +111,22 @@ form {
   gap: 8px;
   width: 340px;
 }
+.sample {
+  border: 2px solid var(--raised);
+}
+.tool .code {
+  font: 700 11px var(--font);
+}
+.emojis button {
+  border-color: transparent;
+  background: var(--raised);
+  font-size: 17px;
+}
+.codes {
+  display: flex;
+}
+.codes .on {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+  color: var(--text);
+}

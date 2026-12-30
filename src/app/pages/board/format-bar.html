@@ -28,7 +28,49 @@
     [attr.aria-expanded]="panel() === 'cor'"
     (click)="toggle('cor', $event)"
   >
-    <span><app-icon name="color" /></span>Cor
+    @if (swatch(); as s) {
+      <span class="sample" [style.background]="s.color"></span>
+    } @else {
+      <span><app-icon name="color" /></span>
+    }
+    Cor
+  </button>
+}
+@if (items().length) {
+  <button
+    type="button"
+    class="tool"
+    [attr.aria-expanded]="panel() === 'etiquetas'"
+    (click)="toggle('etiquetas', $event)"
+  >
+    <span><app-icon name="tag" /></span>Etiquetas
+  </button>
+  <button
+    type="button"
+    class="tool"
+    [attr.aria-expanded]="panel() === 'reacoes'"
+    (click)="toggle('reacoes', $event)"
+  >
+    <span><app-icon name="smile" /></span>Reações
+  </button>
+}
+@if (swatch(); as s) {
+  <button
+    type="button"
+    class="tool"
+    [attr.aria-expanded]="panel() === 'codigo'"
+    (click)="toggle('codigo', $event)"
+  >
+    <span class="code">{{ s.code === 'off' ? '—' : codeLabel() }}</span>Código
+  </button>
+  <button
+    type="button"
+    class="tool"
+    [class.on]="!s.noCaption"
+    [attr.aria-pressed]="!s.noCaption"
+    (click)="patch.emit({ patch: { noCaption: !s.noCaption } })"
+  >
+    <span><app-icon name="caption" /></span>Legenda
   </button>
 }
 @if (note()) {
@@ -149,26 +191,77 @@
           <button class="btn main">Pôr link</button>
         </form>
       }
-      @case ('cor') {
-        <div class="colors">
-          @for (c of colors; track c[1]) {
+      @case ('etiquetas') {
+        <app-label-menu
+          [labels]="board().labels ?? []"
+          [items]="items()"
+          [all]="board().items"
+          [group]="craft()"
+          (created)="labelCreated.emit($event)"
+          (toggled)="labelToggled.emit($event)"
+          (changed)="labelChanged.emit($event)"
+          (removed)="labelRemoved.emit($event)"
+          (shown)="labelShown.emit($event)"
+        />
+      }
+      @case ('reacoes') {
+        <div class="colors emojis">
+          @for (r of reactions; track r[1]) {
             <button
               type="button"
-              [style.background]="c[1]"
-              [class.on]="color() === c[1]"
-              [attr.aria-label]="c[0]"
-              [attr.aria-pressed]="color() === c[1]"
-              [title]="c[0]"
-              (click)="patch.emit({ patch: { color: c[1] } })"
-            ></button>
+              [class.on]="hasReaction(r[1])"
+              [attr.aria-label]="r[0]"
+              [attr.aria-pressed]="hasReaction(r[1])"
+              [title]="r[0]"
+              (click)="react(r[1])"
+            >
+              {{ r[1] }}
+            </button>
           }
         </div>
-        <label class="other"
-          >Outra cor<input
-            type="color"
-            [value]="color() || '#e2c68a'"
-            (input)="patch.emit({ patch: { color: $any($event.target).value }, group: 'fundo' })"
-        /></label>
+      }
+      @case ('codigo') {
+        <div class="codes">
+          @for (c of codes; track c.value) {
+            <button
+              type="button"
+              class="option"
+              [class.on]="(swatch()?.code ?? 'hex') === c.value"
+              [attr.aria-pressed]="(swatch()?.code ?? 'hex') === c.value"
+              (click)="patch.emit({ patch: { code: c.value } })"
+            >
+              {{ c.label }}
+            </button>
+          }
+        </div>
+      }
+      @case ('cor') {
+        @if (swatch(); as s) {
+          <app-color-picker
+            [value]="s.color!"
+            (picked)="patch.emit({ patch: { color: $event }, group: 'fundo' })"
+          />
+        } @else {
+          <div class="colors">
+            @for (c of colors; track c[1]) {
+              <button
+                type="button"
+                [style.background]="c[1]"
+                [class.on]="color() === c[1]"
+                [attr.aria-label]="c[0]"
+                [attr.aria-pressed]="color() === c[1]"
+                [title]="c[0]"
+                (click)="patch.emit({ patch: { color: c[1] } })"
+              ></button>
+            }
+          </div>
+          <label class="other"
+            >Outra cor<input
+              type="color"
+              [value]="color() || '#e2c68a'"
+              (input)="patch.emit({ patch: { color: $any($event.target).value }, group: 'fundo' })"
+          /></label>
+        }
       }
       @case ('mais') {
         <button type="button" class="option" (click)="do('duplicar')">Duplicar (Ctrl+D)</button>

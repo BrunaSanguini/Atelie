@@ -6,7 +6,16 @@
         [count]="selected().size"
         (command)="format($event)"
         (patch)="styleSelected($event)"
+        [board]="board()"
+        [craft]="craftName()"
+        [fresh]="fresh()"
         (act)="act($event)"
+        (reacted)="react($event)"
+        (labelCreated)="createLabel($event)"
+        (labelToggled)="toggleLabel($event)"
+        (labelChanged)="changeLabel($event)"
+        (labelRemoved)="removeLabel($event)"
+        (labelShown)="showLabel($event)"
       />
     } @else {
       @for (t of tools; track t.name) {
@@ -61,6 +70,21 @@
     </button>
     <button type="button" class="link" (click)="showAll()">Ver tudo</button>
   </div>
+
+  <ng-template #marks let-i="i">
+    @if (i.labels?.length || i.reactions?.length) {
+      <div class="marks">
+        @for (l of labelsOf(i); track l.id) {
+          <span class="chip" [style.background]="l.color" [class.dark]="isLightColor(l.color)">{{
+            l.name
+          }}</span>
+        }
+        @for (r of i.reactions; track r) {
+          <span class="emoji">{{ r }}</span>
+        }
+      </div>
+    }
+  </ng-template>
 
   <div
     #view
@@ -172,6 +196,39 @@
                   />
                 }
               }
+              @case ('cor') {
+                <div
+                  class="swatch"
+                  [class.light]="isLightColor(i.color!)"
+                  [style.background]="i.color"
+                >
+                  @if (i.code !== 'off') {
+                    <input
+                      class="bare strong"
+                      data-field
+                      spellcheck="false"
+                      aria-label="Código da cor"
+                      [value]="code(i)"
+                      (focus)="edit(i.id)"
+                      (change)="writeCode(i, $any($event.target))"
+                      (keydown.enter)="writeCode(i, $any($event.target))"
+                    />
+                  }
+                  <ng-container [ngTemplateOutlet]="marks" [ngTemplateOutletContext]="{ i }" />
+                </div>
+                @if (!i.noCaption) {
+                  <textarea
+                    class="bare caption"
+                    rows="1"
+                    data-field
+                    aria-label="Legenda"
+                    placeholder="Escreva uma legenda"
+                    [value]="i.text"
+                    (focus)="edit(i.id)"
+                    (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
+                  ></textarea>
+                }
+              }
               @case ('cores') {
                 <div class="palette">
                   @for (c of i.colors; track $index) {
@@ -185,6 +242,9 @@
                   <button type="button" aria-label="Adicionar cor" (click)="addColor(i)">+</button>
                 </div>
               }
+            }
+            @if (i.type !== 'cor') {
+              <ng-container [ngTemplateOutlet]="marks" [ngTemplateOutletContext]="{ i }" />
             }
           </div>
           @if (i.type !== 'foto') {

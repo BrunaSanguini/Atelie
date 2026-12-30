@@ -81,13 +81,19 @@ export class Search {
       const base = { color: craft.color, link: ['/a', id, 'quadro'] };
       return [
         ...board.items
-          .filter((i) => i.text || i.url)
+          .filter((i) => i.text || i.url || i.type === 'cor' || i.labels?.length)
           .map<Candidate>((i) => ({
             ...base,
-            title: i.text || i.url,
+            title: i.text || i.url || (i.type === 'cor' && i.color) || `Sem título (${i.type})`,
             sub: `${craft.name}, ${i.type} no quadro`,
             query: { item: i.id },
-            parts: [['', i.text ? i.url : '']],
+            parts: [
+              ['', i.text ? i.url : ''],
+              ['cor ', i.type === 'cor' ? i.color : ''],
+              ...(board.labels ?? [])
+                .filter((l) => i.labels?.includes(l.id))
+                .map<Part>((l) => ['etiqueta ', l.name]),
+            ],
           })),
         ...board.comments
           .filter((c) => c.text)
