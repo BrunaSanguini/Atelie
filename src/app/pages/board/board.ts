@@ -35,7 +35,7 @@ import { Tabs } from '../../ui/tabs';
 import { BoardList } from './board-list';
 import { colorCode, colorName, isLightColor, parseColor } from './colors';
 import { DocumentEditor, wordCount } from './document-editor';
-import { BoardAct, FormatBar } from './format-bar';
+import { BoardAct, FormatBar, hasStrip } from './format-bar';
 import {
   Box,
   Camera,
@@ -83,13 +83,19 @@ const TOOLS: { name: Tool; icon: IconName; hint: string }[] = [
 ];
 const ADD: { label: string; type: BoardItemType; icon: IconName }[] = [
   { label: 'Nota', type: 'nota', icon: 'note' },
+  { label: 'Título', type: 'titulo', icon: 'heading' },
   { label: 'Documento', type: 'documento', icon: 'file' },
   { label: 'Link', type: 'link', icon: 'link' },
   { label: 'Lista', type: 'lista', icon: 'list' },
   { label: 'Receita', type: 'receita', icon: 'recipe' },
   { label: 'Cores', type: 'cor', icon: 'palette' },
 ];
-const WIDTHS: Partial<Record<BoardItemType, number>> = { foto: 260, lista: 270, documento: 150 };
+const WIDTHS: Partial<Record<BoardItemType, number>> = {
+  foto: 260,
+  lista: 270,
+  documento: 150,
+  titulo: 420,
+};
 const NOTE_COLOR = '#e2c68a';
 const FIRST_COLOR = '#9A7342';
 /** Menos que isso, em pixels, é clique e não arrasto */
@@ -390,6 +396,15 @@ export class BoardPage {
     this.stopEditing();
     this.openId.set(item.id);
   }
+  /** Enter termina o título; Shift+Enter quebra a linha */
+  protected finish(event: Event): void {
+    if ((event as KeyboardEvent).shiftKey) return;
+    event.preventDefault();
+    this.clear();
+  }
+  protected sheetColor(item: BoardItem): string {
+    return item.color && item.color !== 'transparent' ? item.color : '#383838';
+  }
   protected closeDocument(): void {
     this.openId.set('');
   }
@@ -398,7 +413,9 @@ export class BoardPage {
     const at = { x: event.clientX, y: event.clientY };
     const link = this.under<HTMLAnchorElement>(item.id, '.rich a', at);
     if (link) return void window.open(link.href);
-    const field = this.fieldAt(item.id, at) ?? (item.type === 'nota' && this.fieldAt(item.id));
+    const field =
+      this.fieldAt(item.id, at) ??
+      (['nota', 'titulo'].includes(item.type) && this.fieldAt(item.id));
     if (field) this.edit(item.id, field, at);
   }
 
@@ -486,6 +503,9 @@ export class BoardPage {
       (item.type === 'documento' && !item.preview)
       ? null
       : (item.color ?? (item.type === 'nota' ? NOTE_COLOR : null));
+  }
+  protected stripOf(item: BoardItem): string | null {
+    return item.strip && hasStrip(item) ? `7px solid ${item.strip}` : null;
   }
   protected isLight(item: BoardItem): boolean {
     const color = this.fill(item);
@@ -950,6 +970,8 @@ export class BoardPage {
 
 /** Muda a cor. A legenda acompanha enquanto for o nome sugerido */
 function recolored(item: BoardItem, color: string): Partial<BoardItem> {
+  // O cartão de cor precisa de uma cor de verdade
+  if (item.type === 'cor' && color === 'transparent') return {};
   if (item.type !== 'cor' || item.text !== colorName(item.color!)) return { color };
   return { color, text: colorName(color) };
 }

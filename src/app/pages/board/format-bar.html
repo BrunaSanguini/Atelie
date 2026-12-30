@@ -39,6 +39,8 @@
   >
     @if (swatch(); as s) {
       <span class="sample" [style.background]="s.color"></span>
+    } @else if (color() || strip()) {
+      <span class="sample" [style.background]="color()" [style.border-top-color]="strip()"></span>
     } @else {
       <span><app-icon name="color" /></span>
     }
@@ -103,7 +105,11 @@
 </button>
 
 @if (panel(); as open) {
-  <div class="panel" [style.top.px]="top()">
+  <div
+    class="panel"
+    [style.top.px]="top()"
+    [style.max-height]="'calc(100vh - ' + (top() + 12) + 'px)'"
+  >
     @switch (open) {
       @case ('etiquetas') {
         <app-label-menu
@@ -156,25 +162,12 @@
             (picked)="patch.emit({ patch: { color: $event }, group: 'fundo' })"
           />
         } @else {
-          <div class="colors">
-            @for (c of colors; track c[1]) {
-              <button
-                type="button"
-                [style.background]="c[1]"
-                [class.on]="color() === c[1]"
-                [attr.aria-label]="c[0]"
-                [attr.aria-pressed]="color() === c[1]"
-                [title]="c[0]"
-                (click)="patch.emit({ patch: { color: c[1] } })"
-              ></button>
-            }
-          </div>
-          <label class="other"
-            >Outra cor<input
-              type="color"
-              [value]="color() || '#e2c68a'"
-              (input)="patch.emit({ patch: { color: $any($event.target).value }, group: 'fundo' })"
-          /></label>
+          <app-color-panel
+            [items]="items()"
+            [all]="board().items"
+            [canStrip]="canStrip()"
+            (picked)="patch.emit($event)"
+          />
         }
       }
       @case ('mais') {

@@ -122,11 +122,12 @@
           [style.top.px]="i.y"
           [style.width.px]="i.w"
           [style.min-height.px]="i.h"
+          [class.clear]="i.color === 'transparent'"
           [class.icon-view]="i.type === 'documento' && !i.preview"
           [style.background]="fill(i)"
           (dblclick)="open(i)"
         >
-          <div class="content" [style.zoom]="i.scale ?? 1">
+          <div class="content" [style.zoom]="i.scale ?? 1" [style.border-top]="stripOf(i)">
             @switch (i.type) {
               @case ('foto') {
                 <img
@@ -231,14 +232,27 @@
                   ></textarea>
                 }
               }
+              @case ('titulo') {
+                <textarea
+                  class="bare heading"
+                  rows="1"
+                  data-field
+                  aria-label="Título"
+                  placeholder="Escreva um título"
+                  [value]="i.text"
+                  (focus)="edit(i.id)"
+                  (keydown.enter)="finish($event)"
+                  (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
+                ></textarea>
+              }
               @case ('documento') {
                 @if (!i.preview) {
                   <svg
                     class="sheet"
                     viewBox="0 0 94 122"
                     aria-hidden="true"
-                    [style.color]="i.color ?? '#383838'"
-                    [class.pale]="isLightColor(i.color ?? '#383838')"
+                    [style.color]="sheetColor(i)"
+                    [class.pale]="isLightColor(sheetColor(i))"
                   >
                     <path fill="currentColor" d="M0 0h67l27 27v95H0Z" />
                     <path fill="#ffffff2e" d="M67 0l27 27H67Z" />
@@ -253,7 +267,7 @@
                   placeholder="Novo documento"
                   [value]="i.title ?? ''"
                   (focus)="edit(i.id)"
-                  (keydown.enter)="$event.preventDefault(); clear()"
+                  (keydown.enter)="finish($event)"
                   (input)="setItem(i.id, { title: $any($event.target).value }, i.id)"
                 ></textarea>
                 @if (i.preview && i.text) {

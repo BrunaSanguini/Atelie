@@ -139,7 +139,7 @@ export interface CraftList {
 }
 
 export type BoardItemType =
-  'nota' | 'lista' | 'link' | 'foto' | 'receita' | 'cor' | 'cores' | 'documento';
+  'nota' | 'lista' | 'link' | 'foto' | 'receita' | 'cor' | 'cores' | 'documento' | 'titulo';
 
 export interface BoardItem {
   id: string;
@@ -163,6 +163,8 @@ export interface BoardItem {
   reactions?: string[];
   /** Cor de fundo escolhida, ou a cor do cartão de cor */
   color?: string;
+  /** Cor da faixa de cima */
+  strip?: string;
   /** Tamanho do conteúdo: 2 = letras, espaços e botões com o dobro do tamanho */
   scale?: number;
   /** Altura mínima, quando a nota foi esticada para baixo */

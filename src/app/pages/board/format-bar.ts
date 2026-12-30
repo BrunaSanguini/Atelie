@@ -1,7 +1,7 @@
 import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
 import type { Board, BoardItem, BoardLabel } from '../../../../shared/models';
-import { CRAFT_COLORS } from '../../core/catalog';
 import { Icon } from '../../ui/icon';
+import { ColorPanel } from './color-panel';
 import { ColorPicker } from './color-picker';
 import { LabelMenu } from './label-menu';
 import { TextCommand, TextTools } from './text-tools';
@@ -18,7 +18,6 @@ export type BoardAct =
   | 'apagar';
 type Panel = 'cor' | 'etiquetas' | 'reacoes' | 'codigo' | 'mais';
 
-const COLORS: [string, string][] = [...CRAFT_COLORS, ['Branco', '#F2F2F2'], ['Grafite', '#2A2A2A']];
 const CODES = [
   { value: 'hex', label: 'HEX' },
   { value: 'rgb', label: 'RGB' },
@@ -40,7 +39,7 @@ const REACTIONS: [string, string][] = [
 /** Barra lateral do quadro enquanto algo está selecionado */
 @Component({
   selector: 'app-format-bar',
-  imports: [Icon, ColorPicker, LabelMenu, TextTools],
+  imports: [Icon, ColorPanel, ColorPicker, LabelMenu, TextTools],
   host: {
     '(mousedown)': 'keepFocus($event)',
     '(document:pointerdown)': 'outside($event)',
@@ -66,7 +65,6 @@ export class FormatBar {
   readonly labelRemoved = output<string>();
   readonly labelShown = output<string>();
 
-  protected readonly colors = COLORS;
   protected readonly codes = CODES;
   protected readonly reactions = REACTIONS;
   private readonly text = viewChild(TextTools);
@@ -89,6 +87,8 @@ export class FormatBar {
   );
   protected readonly colorable = computed(() => this.items().some((i) => i.type !== 'foto'));
   protected readonly color = computed(() => this.items().find((i) => i.color)?.color ?? '');
+  protected readonly strip = computed(() => this.items().find((i) => i.strip)?.strip ?? '');
+  protected readonly canStrip = computed(() => this.items().some(hasStrip));
 
   protected readonly panel = signal<Panel | null>(null);
   protected readonly top = signal(0);
@@ -114,7 +114,12 @@ export class FormatBar {
 
   protected toggle(panel: Panel, event: Event): void {
     const button = event.currentTarget as Element;
-    this.top.set(Math.max(52, Math.min(button.getBoundingClientRect().top, innerHeight - 340)));
+    this.top.set(
+      Math.max(
+        52,
+        Math.min(button.getBoundingClientRect().top, innerHeight - (panel === 'cor' ? 440 : 340)),
+      ),
+    );
     this.panel.update((p) => (p === panel ? null : panel));
   }
   protected do(act: BoardAct): void {
@@ -131,4 +136,10 @@ export class FormatBar {
   protected outside(event: Event): void {
     if (!(event.target as Element).closest('app-format-bar')) this.panel.set(null);
   }
+}
+
+/** Foto, cartão de cor e documento em ícone não têm onde mostrar a faixa */
+export function hasStrip(item: BoardItem): boolean {
+  if (item.type === 'documento') return !!item.preview;
+  return item.type !== 'foto' && item.type !== 'cor';
 }

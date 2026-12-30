@@ -45,6 +45,7 @@
   flex-direction: column;
   gap: 2px;
   min-width: 200px;
+  overflow-y: auto;
   padding: 8px;
   border: 1px solid var(--field-line);
   border-radius: 8px;
@@ -99,16 +100,6 @@
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
-.other {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 40px;
-  padding: 0 8px 0 10px;
-  font-size: 14px;
-  color: var(--soft);
-  cursor: pointer;
-}
 form {
   display: flex;
   gap: 8px;
@@ -116,6 +107,7 @@ form {
 }
 .sample {
   border: 2px solid var(--raised);
+  border-top-width: 7px;
 }
 .tool .code {
   font: 700 11px var(--font);

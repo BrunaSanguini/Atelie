@@ -190,6 +190,20 @@
   resize: none;
   line-height: 1.45;
 }
+.heading {
+  field-sizing: content;
+  resize: none;
+  overflow: hidden;
+  font: 700 27px/1.25 var(--serif);
+  text-align: center;
+}
+.titulo .content {
+  gap: 14px;
+  padding: 22px 28px;
+}
+.piece.clear {
+  box-shadow: none;
+}
 .documento textarea {
   field-sizing: content;
   resize: none;
@@ -400,4 +414,20 @@
 }
 [data-tool='Apagar'] .comment button {
   pointer-events: auto !important;
+}
+
+/* A barra do quadro tem muitos botões: em janelas baixas eles ficam mais juntos */
+@media (max-height: 940px) {
+  button.tool,
+  label.tool {
+    height: 51px;
+    gap: 3px;
+  }
+}
+@media (max-height: 800px) {
+  button.tool,
+  label.tool {
+    height: 44px;
+    gap: 1px;
+  }
 }
