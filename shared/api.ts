@@ -27,6 +27,10 @@ export interface AtelieApi {
   saveNow(changes: Partial<Data>): void;
   addFile(name: string, bytes: ArrayBuffer): Promise<FileRef>;
   openFile(id: string): Promise<string>;
+  /** Pergunta onde salvar. Devolvem o caminho, ou null se cancelou */
+  exportText(name: string, extension: 'md' | 'txt', content: string): Promise<string | null>;
+  /** Imprime em PDF o que está na tela */
+  exportPdf(name: string): Promise<string | null>;
   exportBackup(): Promise<string | null>;
   /** Recarrega a janela quando termina */
   importBackup(): Promise<string | null>;

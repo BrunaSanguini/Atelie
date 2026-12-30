@@ -34,7 +34,8 @@ import { Shell } from '../../ui/shell';
 import { Tabs } from '../../ui/tabs';
 import { BoardList } from './board-list';
 import { colorCode, colorName, isLightColor, parseColor } from './colors';
-import { BoardAct, FormatBar, TextCommand } from './format-bar';
+import { DocumentEditor, wordCount } from './document-editor';
+import { BoardAct, FormatBar } from './format-bar';
 import {
   Box,
   Camera,
@@ -51,6 +52,7 @@ import {
   zoomAt,
 } from './geometry';
 import { RichText, toHtml } from './rich-text';
+import { TextCommand } from './text-tools';
 
 type Tool = 'Selecionar' | 'Mão' | 'Seta' | 'Traço' | 'Comentário' | 'Apagar';
 type Handle = 'corner' | 'side' | 'bottom';
@@ -81,11 +83,13 @@ const TOOLS: { name: Tool; icon: IconName; hint: string }[] = [
 ];
 const ADD: { label: string; type: BoardItemType; icon: IconName }[] = [
   { label: 'Nota', type: 'nota', icon: 'note' },
+  { label: 'Documento', type: 'documento', icon: 'file' },
   { label: 'Link', type: 'link', icon: 'link' },
   { label: 'Lista', type: 'lista', icon: 'list' },
   { label: 'Receita', type: 'receita', icon: 'recipe' },
   { label: 'Cores', type: 'cor', icon: 'palette' },
 ];
+const WIDTHS: Partial<Record<BoardItemType, number>> = { foto: 260, lista: 270, documento: 150 };
 const NOTE_COLOR = '#e2c68a';
 const FIRST_COLOR = '#9A7342';
 /** Menos que isso, em pixels, é clique e não arrasto */
@@ -100,6 +104,7 @@ const cameras = new Map<string, Camera>();
   selector: 'app-board',
   imports: [
     NgTemplateOutlet,
+    DocumentEditor,
     Shell,
     Tabs,
     Select,
@@ -177,6 +182,12 @@ export class BoardPage {
   );
   /** Item em que se está escrevendo */
   protected readonly editing = signal('');
+  private readonly openId = signal('');
+  /** Documento aberto na janela de escrita */
+  protected readonly openDoc = computed(() =>
+    this.board().items.find((i) => i.id === this.openId() && i.type === 'documento'),
+  );
+  protected readonly wordCount = wordCount;
   /** Cartão de cor recém-criado */
   protected readonly fresh = signal('');
   protected readonly craftName = computed(() => this.store.craft(this.craft())?.name ?? '');
@@ -373,6 +384,15 @@ export class BoardPage {
   protected focusList(id: string, event: FocusEvent): void {
     if ((event.target as Element).matches('[data-field]')) this.edit(id);
   }
+  /** Duplo clique ou Enter abre o documento */
+  protected open(item: BoardItem): void {
+    if (item.type !== 'documento' || this.tool() !== 'Selecionar') return;
+    this.stopEditing();
+    this.openId.set(item.id);
+  }
+  protected closeDocument(): void {
+    this.openId.set('');
+  }
   private clicked(item: BoardItem, event: MouseEvent): void {
     this.marked.set(new Set([item.id]));
     const at = { x: event.clientX, y: event.clientY };
@@ -407,6 +427,9 @@ export class BoardPage {
       this.marked.set(new Set(all.map((x) => x.id)));
     } else if (!this.selected().size) {
       return;
+    } else if (key === 'enter' && this.selected().size === 1 && !target.closest('button, a')) {
+      const item = this.selectedItems()[0];
+      if (item) this.open(item);
     } else if (key === 'delete' || key === 'backspace') {
       event.preventDefault();
       this.remove(this.selected());
@@ -458,7 +481,9 @@ export class BoardPage {
   }
 
   protected fill(item: BoardItem): string | null {
-    return item.type === 'foto' || item.type === 'cor'
+    return item.type === 'foto' ||
+      item.type === 'cor' ||
+      (item.type === 'documento' && !item.preview)
       ? null
       : (item.color ?? (item.type === 'nota' ? NOTE_COLOR : null));
   }
@@ -630,6 +655,10 @@ export class BoardPage {
         return this.lists()
           .find((l) => l.item().id === chosen[0].id)
           ?.addTitle();
+      case 'abrir':
+        return this.open(chosen[0]);
+      case 'renomear':
+        return this.edit(chosen[0].id, this.fieldAt(chosen[0].id));
       case 'comentar':
         return this.addComment(chosen[0].id, { x: chosen[0].w - 16, y: -16 });
     }
@@ -665,7 +694,7 @@ export class BoardPage {
       id,
       type,
       ...place,
-      w: type === 'foto' ? 260 : type === 'lista' ? 270 : 230,
+      w: WIDTHS[type] ?? 230,
       text: '',
       url: '',
       photo: null,
@@ -683,6 +712,7 @@ export class BoardPage {
   protected create(type: BoardItemType): void {
     const id = this.addItem(type);
     if (type === 'cor') return this.fresh.set(id);
+    if (type === 'documento') return this.openId.set(id);
     this.later(() => {
       const field = this.fieldAt(id);
       if (field) this.edit(id, field);
@@ -714,6 +744,7 @@ export class BoardPage {
     if (ids.length) this.marked.set(new Set(ids));
   }
   protected paste(event: ClipboardEvent): void {
+    if (this.openDoc()) return;
     const images = imagesOf(event.clipboardData);
     if (!images.length) return;
     event.preventDefault();

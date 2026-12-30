@@ -7,6 +7,9 @@ const api: AtelieApi = {
   saveNow: (changes) => void ipcRenderer.sendSync('data:save-now', changes),
   addFile: (name, bytes) => ipcRenderer.invoke('files:add', name, bytes),
   openFile: (id) => ipcRenderer.invoke('files:open', id),
+  exportText: (name, extension, content) =>
+    ipcRenderer.invoke('document:text', name, extension, content),
+  exportPdf: (name) => ipcRenderer.invoke('document:pdf', name),
   exportBackup: () => ipcRenderer.invoke('backup:export'),
   importBackup: () => ipcRenderer.invoke('backup:import'),
   changeFolder: () => ipcRenderer.invoke('folder:change'),

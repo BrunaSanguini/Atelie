@@ -81,14 +81,18 @@ export class Search {
       const base = { color: craft.color, link: ['/a', id, 'quadro'] };
       return [
         ...board.items
-          .filter((i) => i.text || i.url || i.type === 'cor' || i.labels?.length)
+          .filter((i) => i.text || i.url || i.title || i.type === 'cor' || i.labels?.length)
           .map<Candidate>((i) => ({
             ...base,
-            title: i.text || i.url || (i.type === 'cor' && i.color) || `Sem título (${i.type})`,
+            title:
+              i.type === 'documento'
+                ? i.title || 'Novo documento'
+                : i.text || i.url || (i.type === 'cor' && i.color) || `Sem título (${i.type})`,
             sub: `${craft.name}, ${i.type} no quadro`,
             query: { item: i.id },
             parts: [
               ['', i.text ? i.url : ''],
+              ['texto: ', i.type === 'documento' ? lineWith(i.text, query) : ''],
               ['cor ', i.type === 'cor' ? i.color : ''],
               ...(board.labels ?? [])
                 .filter((l) => i.labels?.includes(l.id))
@@ -147,8 +151,6 @@ export class Search {
 
   private project(p: Project, query = ''): Candidate {
     const craft = this.store.craft(p.craftId);
-    const words = fold(query).split(/\s+/).filter(Boolean);
-    const note = p.notes.split('\n').find((line) => words.some((w) => fold(line).includes(w)));
     return {
       title: p.name || 'Sem nome',
       sub: `${craft?.name ?? ''}, ${p.status.toLowerCase()}`,
@@ -170,7 +172,7 @@ export class Search {
         ...p.colors.map<Part>((c) => ['cor: ', `${c.name} ${c.code}`]),
         ...p.steps.map<Part>((s) => ['passo: ', `${s.title} ${s.text}`]),
         ...p.files.map<Part>((f) => ['arquivo: ', f.name]),
-        ['anotação: ', note],
+        ['anotação: ', lineWith(p.notes, query)],
       ],
     };
   }
@@ -196,4 +198,10 @@ export class Search {
     }
     return found.sort((a, b) => a.score - b.score).map((x) => x.row);
   }
+}
+
+/** Linha do texto que tem alguma das palavras buscadas */
+function lineWith(text: string, query: string): string | undefined {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  return text.split('\n').find((line) => words.some((w) => fold(line).includes(w)));
 }

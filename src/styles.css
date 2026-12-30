@@ -398,7 +398,7 @@ input[type='color'].field {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- notas do quadro ---------- */
+/* ---------- notas e documentos do quadro ---------- */
 /* Ficam aqui porque o texto formatado entra por innerHTML, sem a marca de escopo do Angular */
 .rich h2 {
   font-size: 1.7em;
@@ -432,4 +432,59 @@ input[type='color'].field {
 }
 .rich a {
   color: inherit;
+}
+.rich [align='center'] {
+  text-align: center;
+}
+.rich [align='right'] {
+  text-align: right;
+}
+.rich :is(ul, ol)[align],
+.rich li[align] {
+  list-style-position: inside;
+}
+.rich img {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 4px;
+}
+
+/* ---------- impressão: só o documento exportado em PDF ---------- */
+#imprimir {
+  display: none;
+}
+@media print {
+  /* Sem isso, a margem da folha sai preta */
+  :root {
+    color-scheme: light;
+  }
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+  body > :not(#imprimir) {
+    display: none !important;
+  }
+  #imprimir {
+    display: block;
+    color: #1d1d1d;
+    font-size: 12pt;
+    line-height: 1.55;
+  }
+  #imprimir h1 {
+    margin-bottom: 0.7em;
+    font-size: 22pt;
+  }
+  /* As cores de letra são feitas para o fundo escuro */
+  #imprimir font {
+    color: inherit;
+  }
+  #imprimir :is(h2, h3) {
+    break-after: avoid;
+  }
+  #imprimir img {
+    break-inside: avoid;
+    max-height: 24cm;
+  }
 }

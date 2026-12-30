@@ -153,6 +153,25 @@ function registerApi(): void {
     return (await shell.openPath(file)) ? 'Nenhum programa abriu este arquivo.' : '';
   });
 
+  ipcMain.handle('document:text', async (_, name: string, extension: string, content: string) => {
+    const type = extension === 'md' ? 'md' : 'txt';
+    const file = await askWhere(name, type);
+    if (file) await fs.writeFile(file, String(content), 'utf8');
+    return file;
+  });
+  ipcMain.handle('document:pdf', async (event, name: string) => {
+    // Antes da janela de salvar, enquanto a cópia para impressão está na tela
+    const pdf = await event.sender.printToPDF({
+      pageSize: 'A4',
+      margins: { top: 0.8, bottom: 0.8, left: 0.8, right: 0.8 },
+      // Com o fundo, a margem da folha sai com a cor escura da janela
+      printBackground: false,
+    });
+    const file = await askWhere(name, 'pdf');
+    if (file) await fs.writeFile(file, pdf);
+    return file;
+  });
+
   ipcMain.handle('backup:export', async () => {
     const pick = await dialog.showSaveDialog(window!, {
       title: 'Exportar backup',
@@ -198,6 +217,21 @@ function registerApi(): void {
   ipcMain.handle('ollama:chat', (_, request: OllamaRequest) => ollama.chat(request));
   ipcMain.handle('ollama:cancel', () => ollama.cancel());
   ipcMain.handle('ollama:models', (_, host: string) => ollama.models(String(host)));
+}
+
+const FILE_TYPES = { pdf: 'PDF', md: 'Markdown', txt: 'Texto' };
+async function askWhere(name: string, type: keyof typeof FILE_TYPES): Promise<string | null> {
+  const safe = String(name)
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+  const pick = await dialog.showSaveDialog(window!, {
+    title: 'Exportar documento',
+    defaultPath: path.join(app.getPath('documents'), `${safe || 'Documento'}.${type}`),
+    filters: [{ name: FILE_TYPES[type], extensions: [type] }],
+  });
+  return pick.canceled || !pick.filePath ? null : pick.filePath;
 }
 
 /** Copia os dados para a pasta nova. A antiga fica como está */

@@ -3,22 +3,31 @@
 </button>
 <div class="divider"></div>
 
-@if (note()) {
-  <button
-    type="button"
-    class="tool"
-    [attr.aria-expanded]="panel() === 'estilo'"
-    (click)="toggle('estilo', $event)"
-  >
-    <span><app-icon name="textStyle" /></span>Texto
+@if (note(); as n) {
+  <app-text-tools
+    [align]="n.align ?? 'left'"
+    (command)="command.emit($event)"
+    (aligned)="patch.emit({ patch: { align: $event } })"
+  />
+}
+@if (doc(); as d) {
+  <button type="button" class="tool" title="Abrir (Enter)" (click)="do('abrir')">
+    <span><app-icon name="file" /></span>Abrir
   </button>
   <button
     type="button"
     class="tool"
-    [attr.aria-expanded]="panel() === 'inserir'"
-    (click)="toggle('inserir', $event)"
+    [class.on]="d.preview"
+    [attr.aria-pressed]="!!d.preview"
+    title="Mostrar o começo do texto no quadro"
+    (click)="
+      patch.emit({ patch: { preview: !d.preview, w: (d.preview ? 150 : 270) * (d.scale ?? 1) } })
+    "
   >
-    <span><app-icon name="insert" /></span>Inserir
+    <span><app-icon name="caption" /></span>Prévia
+  </button>
+  <button type="button" class="tool" (click)="do('renomear')">
+    <span><app-icon name="pencil" /></span>Renomear
   </button>
 }
 @if (colorable()) {
@@ -73,55 +82,6 @@
     <span><app-icon name="caption" /></span>Legenda
   </button>
 }
-@if (note()) {
-  @for (m of marks; track m.name) {
-    <button
-      type="button"
-      class="key"
-      [class]="m.name"
-      [class.on]="on().has(m.name)"
-      [attr.aria-label]="m.label"
-      [attr.aria-pressed]="on().has(m.name)"
-      [title]="m.label + m.keys"
-      (click)="run(m.name)"
-    >
-      {{ m.letter }}
-    </button>
-  }
-  @for (l of lists; track l.name) {
-    <button
-      type="button"
-      class="key"
-      [class.on]="on().has(l.name)"
-      [attr.aria-label]="l.label"
-      [attr.aria-pressed]="on().has(l.name)"
-      [title]="l.label"
-      (click)="run(l.name)"
-    >
-      <app-icon [name]="l.icon" [size]="19" />
-    </button>
-  }
-  <button
-    type="button"
-    class="key"
-    [attr.aria-label]="'Alinhamento: ' + alignLabel[align()]"
-    [title]="'Alinhado ' + alignLabel[align()] + '. Clique para mudar'"
-    (click)="nextAlign()"
-  >
-    <app-icon [name]="align()" [size]="19" />
-  </button>
-  <button
-    type="button"
-    class="key"
-    [class.on]="on().has('link')"
-    [disabled]="!hasText() && !on().has('link') && panel() !== 'link'"
-    [attr.aria-label]="on().has('link') ? 'Tirar link' : 'Link'"
-    [title]="on().has('link') ? 'Tirar link' : 'Selecione um trecho para virar link'"
-    (click)="openLink($event)"
-  >
-    <app-icon name="link" [size]="19" />
-  </button>
-}
 @if (single()) {
   <button type="button" class="key" aria-label="Comentar" title="Comentar" (click)="do('comentar')">
     <app-icon name="chat" [size]="19" />
@@ -145,52 +105,6 @@
 @if (panel(); as open) {
   <div class="panel" [style.top.px]="top()">
     @switch (open) {
-      @case ('estilo') {
-        @for (b of blocks; track b.value) {
-          <button
-            type="button"
-            class="option"
-            [class]="b.value"
-            [class.on]="on().has(b.value)"
-            (click)="run('formatBlock', b.value)"
-          >
-            {{ b.label }}
-          </button>
-        }
-        <p>Cor do texto</p>
-        <div class="colors">
-          @for (c of textColors; track c[1]) {
-            <button
-              type="button"
-              [style.background]="c[1]"
-              [attr.aria-label]="'Texto: ' + c[0]"
-              [title]="c[0]"
-              (click)="run('foreColor', c[1])"
-            ></button>
-          }
-        </div>
-        <button type="button" class="option" (click)="run('removeFormat')">
-          Limpar formatação
-        </button>
-      }
-      @case ('inserir') {
-        <button type="button" class="option" (click)="today()">Data de hoje</button>
-        <button type="button" class="option" (click)="run('insertHorizontalRule', undefined, true)">
-          Linha divisória
-        </button>
-      }
-      @case ('link') {
-        <form (submit)="setLink($event, address.value)">
-          <input
-            #address
-            class="field"
-            aria-label="Endereço do link"
-            placeholder="Cole o endereço"
-            autofocus
-          />
-          <button class="btn main">Pôr link</button>
-        </form>
-      }
       @case ('etiquetas') {
         <app-label-menu
           [labels]="board().labels ?? []"

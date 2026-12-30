@@ -37,6 +37,13 @@ export class RichText {
   }
 
   protected emit(): void {
+    // O filtro de segurança tira `style` ao abrir de novo; o alinhamento sobrevive como atributo
+    for (const el of this.el.querySelectorAll<HTMLElement>('[style]')) {
+      const side = el.style.textAlign;
+      if (side === 'center' || side === 'right') el.setAttribute('align', side);
+      else if (side) el.removeAttribute('align');
+      el.removeAttribute('style');
+    }
     this.last = this.el.innerHTML;
     this.edited.emit({ html: this.last, text: this.el.innerText.trim() });
   }

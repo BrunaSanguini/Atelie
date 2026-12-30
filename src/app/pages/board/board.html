@@ -122,7 +122,9 @@
           [style.top.px]="i.y"
           [style.width.px]="i.w"
           [style.min-height.px]="i.h"
+          [class.icon-view]="i.type === 'documento' && !i.preview"
           [style.background]="fill(i)"
+          (dblclick)="open(i)"
         >
           <div class="content" [style.zoom]="i.scale ?? 1">
             @switch (i.type) {
@@ -229,6 +231,36 @@
                   ></textarea>
                 }
               }
+              @case ('documento') {
+                @if (!i.preview) {
+                  <svg
+                    class="sheet"
+                    viewBox="0 0 94 122"
+                    aria-hidden="true"
+                    [style.color]="i.color ?? '#383838'"
+                    [class.pale]="isLightColor(i.color ?? '#383838')"
+                  >
+                    <path fill="currentColor" d="M0 0h67l27 27v95H0Z" />
+                    <path fill="#ffffff2e" d="M67 0l27 27H67Z" />
+                    <path class="ink" d="M21 57h18M30 57v19M47 58h27M47 74h27M20 89h54" />
+                  </svg>
+                }
+                <textarea
+                  class="bare strong"
+                  rows="1"
+                  data-field
+                  aria-label="Título do documento"
+                  placeholder="Novo documento"
+                  [value]="i.title ?? ''"
+                  (focus)="edit(i.id)"
+                  (keydown.enter)="$event.preventDefault(); clear()"
+                  (input)="setItem(i.id, { title: $any($event.target).value }, i.id)"
+                ></textarea>
+                @if (i.preview && i.text) {
+                  <p class="excerpt">{{ i.text }}</p>
+                }
+                <span class="small muted">{{ wordCount(i.text) }}</span>
+              }
               @case ('cores') {
                 <div class="palette">
                   @for (c of i.colors; track $index) {
@@ -307,4 +339,11 @@
       }
     </div>
   </div>
+  @if (openDoc(); as doc) {
+    <app-document-editor
+      [item]="doc"
+      (changed)="setItem(doc.id, $event.patch, doc.id + $event.group)"
+      (closed)="closeDocument()"
+    />
+  }
 </app-shell>

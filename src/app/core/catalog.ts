@@ -160,6 +160,8 @@ export const ICONS = {
   insert: 'M4 5h16M4 10h9M4 15h9M4 20h16M18 9v7M14.5 12.5h7',
   bullets: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   numbers: 'M10 6h10M10 12h10M10 18h10M4 4l1.5-1v6M3.5 14.5c0-2 3-2 3 0 0 1.5-3 2-3 4h3',
+  indent: 'M4 6h16M11 12h9M4 18h16M4 9.5l3 2.5-3 2.5',
+  outdent: 'M4 6h16M11 12h9M4 18h16M7 9.5L4 12l3 2.5',
   left: 'M4 6h16M4 12h10M4 18h13',
   center: 'M4 6h16M7 12h10M5.5 18h13',
   right: 'M4 6h16M10 12h10M7 18h13',

@@ -138,7 +138,8 @@ export interface CraftList {
   items: ListItem[];
 }
 
-export type BoardItemType = 'nota' | 'lista' | 'link' | 'foto' | 'receita' | 'cor' | 'cores';
+export type BoardItemType =
+  'nota' | 'lista' | 'link' | 'foto' | 'receita' | 'cor' | 'cores' | 'documento';
 
 export interface BoardItem {
   id: string;
@@ -155,6 +156,8 @@ export interface BoardItem {
   /** Cartão de cor: como mostrar o código. Sem valor = hex */
   code?: 'hex' | 'rgb' | 'hsl' | 'off';
   noCaption?: boolean;
+  /** Documento: mostra o começo do texto no quadro, em vez do ícone */
+  preview?: boolean;
   /** Ids das etiquetas do quadro */
   labels?: string[];
   reactions?: string[];
@@ -164,11 +167,12 @@ export interface BoardItem {
   scale?: number;
   /** Altura mínima, quando a nota foi esticada para baixo */
   h?: number;
-  /** Nota com formatação. `text` guarda o mesmo conteúdo sem ela, para a busca */
+  /** Nota ou documento com formatação. `text` guarda o mesmo conteúdo sem ela, para a busca */
   html?: string;
   align?: TextAlign;
   /** Lista. Sem `rows`, cada linha de `text` é um item */
   rows?: ListItem[];
+  /** Da lista ou do documento */
   title?: string;
   /** Respondeu que não quer título na lista */
   noTitle?: boolean;
