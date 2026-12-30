@@ -55,9 +55,9 @@ Fechar a janela do Ateliê deixa o app como parado no hub. **PARAR** também fun
 
 O My Collection mostra o botão **Atualizar** quando existe uma release mais nova que a versão instalada.
 
-1. Aumente a `version` no `package.json` e envie para a `main`.
-2. Rode `npm run pacote`. Ele cria, na pasta `release`, o `atelie-<versão>-windows-x64.zip` e o `.sha256`.
-3. No GitHub, crie a release com a tag `v<versão>` e anexe os dois arquivos.
+Aumente a `version` no `package.json` e envie para a `main`. O `.github/workflows/publicar.yml` monta o app no Windows e cria a release com os dois arquivos que o hub procura: `atelie-<versão>-windows-x64.zip` e o `.sha256`. Sem versão nova, nada é publicado.
+
+Para gerar os mesmos arquivos no seu computador, rode `npm run pacote`. Eles ficam na pasta `release`.
 
 ## Assistente
 
