@@ -41,14 +41,93 @@
       />
     </div>
 
-    <app-tabs
-      label="Filtrar por andamento"
-      [tabs]="filters()"
-      [active]="filter()"
-      (picked)="filter.set($any($event))"
-    />
+    <div class="row">
+      <app-tabs
+        label="Filtrar por andamento"
+        [tabs]="filters()"
+        [active]="filter()"
+        (picked)="filter.set($any($event))"
+      />
+      @if (view() === 'galeria') {
+        <app-select
+          class="push"
+          label="Ordenar"
+          [value]="sort()?.key ?? ''"
+          [options]="orders()"
+          (changed)="orderBy($event)"
+        />
+      }
+      <div class="views" [class.push]="view() === 'lista'" role="group" aria-label="Visualização">
+        @for (v of views; track v.id) {
+          <button
+            type="button"
+            [title]="v.label"
+            [attr.aria-label]="v.label"
+            [attr.aria-pressed]="view() === v.id"
+            (click)="pickView(v.id)"
+          >
+            <app-icon [name]="v.icon" [size]="19" />
+          </button>
+        }
+      </div>
+    </div>
 
-    @if (rows().length) {
+    @if (rows().length && view() === 'galeria') {
+      <ul class="gallery">
+        @for (r of rows(); track r.id) {
+          <li>
+            <a class="photo" [routerLink]="['/receita', r.id]" tabindex="-1" aria-hidden="true">
+              @if (r.photos[0]; as photo) {
+                <img [src]="photoUrl(photo.id)" alt="" loading="lazy" />
+              } @else {
+                <app-icon name="photo" [size]="30" />
+              }
+            </a>
+            <div class="about">
+              <a class="title" [routerLink]="['/receita', r.id]">{{ r.name }}</a>
+              <small>
+                @if (craftOf(r); as c) {
+                  <span class="dye" [style.background]="c.color"></span>{{ c.name }},
+                }
+                {{ r.kind }}
+              </small>
+              <div class="facts">
+                <span [class.accent]="r.missing && r.status !== 'Concluído'">{{
+                  r.missing === null && r.status !== 'Concluído'
+                    ? 'Materiais a definir'
+                    : materialText(r)
+                }}</span>
+                @if (r.cost !== null) {
+                  <span>{{ costText(r) }}</span>
+                }
+              </div>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="icon-btn play"
+                  [class.done]="r.status === 'Fazendo'"
+                  [title]="verbs[r.status]"
+                  [attr.aria-label]="verbs[r.status] + ' ' + r.name"
+                  (click)="next(r)"
+                >
+                  <app-icon
+                    [name]="r.status === 'Fazendo' ? 'check' : 'play'"
+                    [size]="15"
+                    [weight]="3"
+                    [filled]="r.status !== 'Fazendo'"
+                  />
+                </button>
+                <ng-container [ngTemplateOutlet]="status" [ngTemplateOutletContext]="{ r }" />
+                <ng-container [ngTemplateOutlet]="trash" [ngTemplateOutletContext]="{ r }" />
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="muted totals">
+        {{ countText() }}<strong>{{ total() }}</strong>
+      </p>
+    } @else if (rows().length) {
       <div class="scroll-x">
         <table class="table">
           <thead>
@@ -106,26 +185,7 @@
                 <td>{{ r.kind }}</td>
                 <td>{{ r.pattern }}</td>
                 <td>
-                  <span class="status-cell">
-                    <span class="dye" [style.background]="colors[r.status]"></span>
-                    <app-select
-                      [label]="'Andamento de ' + r.name"
-                      [value]="r.status"
-                      [options]="statuses"
-                      (changed)="setStatus(r, $event)"
-                    />
-                    <button
-                      type="button"
-                      class="icon-btn"
-                      title="Não gostei"
-                      [class.accent]="r.disliked"
-                      [attr.aria-pressed]="r.disliked"
-                      [attr.aria-label]="'Não gostei de ' + r.name"
-                      (click)="dislike(r)"
-                    >
-                      <app-icon name="dislike" [size]="18" [filled]="r.disliked" />
-                    </button>
-                  </span>
+                  <ng-container [ngTemplateOutlet]="status" [ngTemplateOutletContext]="{ r }" />
                 </td>
                 <td
                   [class.accent]="r.missing && r.status !== 'Concluído'"
@@ -136,15 +196,7 @@
                 <td [class.accent]="r.own !== 'Tenho'">{{ r.own }}</td>
                 <td class="number">{{ costText(r) }}</td>
                 <td>
-                  <button
-                    type="button"
-                    class="icon-btn"
-                    title="Excluir"
-                    [attr.aria-label]="'Excluir ' + r.name"
-                    (click)="remove(r)"
-                  >
-                    <app-icon name="trash" [size]="18" />
-                  </button>
+                  <ng-container [ngTemplateOutlet]="trash" [ngTemplateOutletContext]="{ r }" />
                 </td>
               </tr>
             }
@@ -166,4 +218,37 @@
       <p class="empty">{{ emptyText() }}</p>
     }
   </div>
+  <ng-template #status let-r="r">
+    <span class="status-cell">
+      <span class="dye" [style.background]="statusColor(r)"></span>
+      <app-select
+        [label]="'Andamento de ' + r.name"
+        [value]="r.status"
+        [options]="statuses"
+        (changed)="setStatus(r, $event)"
+      />
+      <button
+        type="button"
+        class="icon-btn"
+        title="Não gostei"
+        [class.accent]="r.disliked"
+        [attr.aria-pressed]="r.disliked"
+        [attr.aria-label]="'Não gostei de ' + r.name"
+        (click)="dislike(r)"
+      >
+        <app-icon name="dislike" [size]="18" [filled]="r.disliked" />
+      </button>
+    </span>
+  </ng-template>
+  <ng-template #trash let-r="r">
+    <button
+      type="button"
+      class="icon-btn"
+      title="Excluir"
+      [attr.aria-label]="'Excluir ' + r.name"
+      (click)="remove(r)"
+    >
+      <app-icon name="trash" [size]="18" />
+    </button>
+  </ng-template>
 </app-shell>

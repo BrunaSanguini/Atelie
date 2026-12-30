@@ -276,23 +276,37 @@
             <h2>Ficha</h2>
             <div class="form">
               @for (f of fields(); track f.key) {
-                <label class="label">
-                  {{ f.label }}
-                  @if (f.options; as options) {
-                    <app-select
-                      [value]="f.value"
-                      [options]="options"
-                      (changed)="setField(f, $event)"
-                    />
-                  } @else {
-                    <input
-                      class="field"
+                @if (f.needles) {
+                  <div class="label">
+                    {{ f.label
+                    }}<app-multi-select
+                      [label]="f.label"
                       [placeholder]="f.hint"
                       [value]="f.value"
-                      (input)="setField(f, $any($event.target).value)"
+                      [choices]="needleSizes()"
+                      [normalize]="needleSize"
+                      (changed)="setField(f, $event)"
                     />
-                  }
-                </label>
+                  </div>
+                } @else {
+                  <label class="label">
+                    {{ f.label }}
+                    @if (f.options; as options) {
+                      <app-select
+                        [value]="f.value"
+                        [options]="options"
+                        (changed)="setField(f, $event)"
+                      />
+                    } @else {
+                      <input
+                        class="field"
+                        [placeholder]="f.hint"
+                        [value]="f.value"
+                        (input)="setField(f, $any($event.target).value)"
+                      />
+                    }
+                  </label>
+                }
               }
             </div>
             @if (sizeText()) {
@@ -303,8 +317,9 @@
                 <h3>Tamanhos</h3>
                 @for (z of p.sizes; track $index) {
                   <div class="item">
-                    <strong class="grow">{{ z.name || 'Tamanho único' }}</strong
-                    ><span class="grow">{{ z.measure }}</span
+                    <strong class="grow">{{ z.name || 'Tamanho único' }}</strong><span
+                      class="grow"
+                      >{{ z.measure }}</span
                     ><span class="muted">{{ z.meters ? z.meters + ' m' : '' }}</span>
                   </div>
                 }

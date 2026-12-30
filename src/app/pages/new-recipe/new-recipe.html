@@ -60,23 +60,37 @@
                 (input)="pattern.set($any($event.target).value)"
             /></label>
             @for (f of fields(); track f.key) {
-              <label class="label">
-                {{ f.label }}
-                @if (f.options; as options) {
-                  <app-select
-                    [value]="valueOf(f)"
-                    [options]="['', ...options]"
-                    (changed)="setDetail(f.key, $event)"
-                  />
-                } @else {
-                  <input
-                    class="field"
+              @if (f.needles) {
+                <div class="label">
+                  {{ f.label
+                  }}<app-multi-select
+                    [label]="f.label"
                     [placeholder]="f.hint ?? ''"
                     [value]="valueOf(f)"
-                    (input)="setDetail(f.key, $any($event.target).value)"
+                    [choices]="needleSizes()"
+                    [normalize]="needleSize"
+                    (changed)="setDetail(f.key, $event)"
                   />
-                }
-              </label>
+                </div>
+              } @else {
+                <label class="label">
+                  {{ f.label }}
+                  @if (f.options; as options) {
+                    <app-select
+                      [value]="valueOf(f)"
+                      [options]="['', ...options]"
+                      (changed)="setDetail(f.key, $event)"
+                    />
+                  } @else {
+                    <input
+                      class="field"
+                      [placeholder]="f.hint ?? ''"
+                      [value]="valueOf(f)"
+                      (input)="setDetail(f.key, $any($event.target).value)"
+                    />
+                  }
+                </label>
+              }
             }
             <label class="label"
               >Já tenho a receita?<app-select
@@ -266,8 +280,7 @@
             <div class="options">
               @for (o of g.options; track o.id) {
                 <button type="button" (click)="link(g.tool, o.name, o.id)">
-                  <span>{{ o.name }}</span
-                  ><span class="small muted">{{ o.have }}</span>
+                  <span>{{ o.name }}</span><span class="small muted">{{ o.have }}</span>
                 </button>
               }
               @if (g.text.trim(); as typed) {

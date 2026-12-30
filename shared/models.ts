@@ -222,11 +222,15 @@ export interface Conversation {
   values: Record<string, string>;
 }
 
+export type ProjectsView = 'lista' | 'galeria';
+
 export interface Preferences {
   /** Ordem das caixas na home */
   craftOrder: CraftId[];
   /** Caixas arrastadas: 'home' ou id do artesanato → id da caixa → posição */
   positions: Record<string, Record<string, { x: number; y: number }>>;
+  /** Como a tela de projetos aparece. Sem valor = lista */
+  projectsView?: ProjectsView;
   options: { brands: string[]; fibers: string[]; units: string[] };
   backup: { every: 'Todo dia' | 'Toda semana' | 'Nunca'; keep: number };
   ollama: { host: string; model: string };

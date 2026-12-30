@@ -260,6 +260,18 @@
 .foto .marks {
   padding: 8px;
 }
+/* A foto vai até as bordas, por cima do espaço em volta do texto */
+.with-cover .content {
+  padding-top: 0;
+}
+.cover {
+  width: calc(100% + 28px);
+  max-width: none;
+  height: 160px;
+  margin: 0 -14px 8px;
+  object-fit: cover;
+  pointer-events: none;
+}
 .chip {
   padding: 2px 8px;
   border-radius: 5px;

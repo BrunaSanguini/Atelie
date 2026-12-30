@@ -11,12 +11,14 @@ import {
   isYarn,
 } from '../../core/catalog';
 import { Inventory } from '../../core/inventory';
+import { needleSize } from '../../core/reference';
 import { newProject } from '../../core/projects';
 import { Store, photoUrl } from '../../core/store';
 import { br, fold, toNumber } from '../../core/text';
 import { Toast } from '../../core/toast';
 import { pickedFiles } from '../../ui/files';
 import { Icon } from '../../ui/icon';
+import { MultiSelect } from '../../ui/multi-select';
 import { Select } from '../../ui/select';
 import { Shell } from '../../ui/shell';
 import { Tabs } from '../../ui/tabs';
@@ -34,7 +36,7 @@ interface Link {
 
 @Component({
   selector: 'app-new-recipe',
-  imports: [Shell, Select, Icon, Tabs, RouterLink],
+  imports: [Shell, Select, MultiSelect, Icon, Tabs, RouterLink],
   templateUrl: './new-recipe.html',
   styleUrl: './new-recipe.css',
 })
@@ -88,6 +90,8 @@ export class NewRecipe {
       : (this.kindOptions()[0] ?? this.shownCat()),
   );
   /** Metros entram em Tamanhos, porque mudam de um para outro */
+  protected readonly needleSize = needleSize;
+  protected readonly needleSizes = computed(() => this.inventory.needleSizes(this.item().id));
   protected readonly fields = computed(() =>
     detailFields(this.item()).filter((f) => f.key !== 'meters'),
   );

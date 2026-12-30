@@ -78,13 +78,15 @@ export interface DetailField {
   label: string;
   options?: string[];
   hint?: string;
+  /** Tamanhos de agulha: aceita vários, separados por ";" */
+  needles?: boolean;
 }
 
 const YARN_FIELDS: DetailField[] = [
   { key: 'yarn', label: 'Linha sugerida', hint: 'Ex.: lã merino' },
   { key: 'weight', label: 'Weight da linha', options: WEIGHTS },
   { key: 'gauge', label: 'Gauge em 10 cm', hint: 'Ex.: 22 pontos × 30 carreiras' },
-  { key: 'needle', label: 'Tamanho da agulha', hint: 'Ex.: 4 mm' },
+  { key: 'needle', label: 'Tamanhos de agulha', hint: 'Ex.: 4 mm', needles: true },
   { key: 'meters', label: 'Metros necessários', hint: 'Ex.: 190' },
 ];
 const CROSS_FIELDS: DetailField[] = [
@@ -156,6 +158,8 @@ export const ICONS = {
   stroke: 'M3 17c3-9 6-9 7-3s4 4 5-2 3-6 6-5',
   hand: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V12M17 9a1.5 1.5 0 0 1 3 0v5c0 4-2.5 7-6.5 7-3 0-4.5-1-6-3.5L4.2 13.5a1.5 1.5 0 0 1 2.6-1.5L8 14',
   back: 'M20 12H4M10 6l-6 6 6 6',
+  rows: 'M4 6h16M4 12h16M4 18h16',
+  gallery: 'M4 4h7v9H4ZM13 4h7v6h-7ZM4 15h7v5H4ZM13 12h7v8h-7Z',
   heading: 'M7 8V6h10v2M12 6v12M9.5 18h5',
   textStyle: 'M4 7V4h12v3M10 4v14M7 18h6M17 14h4M19 12v8',
   insert: 'M4 5h16M4 10h9M4 15h9M4 20h16M18 9v7M14.5 12.5h7',

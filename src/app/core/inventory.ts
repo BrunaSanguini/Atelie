@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import type { Material, Project, ProjectMaterial } from '../../../shared/models';
+import { YARN_GUIDES } from './reference';
 import { count, fold } from './text';
 import { Store } from './store';
 
@@ -39,6 +40,29 @@ export class Inventory {
   /** Linhas e tecidos acabam; agulhas e acessórios voltam para a gaveta */
   isConsumed(m: Material): boolean {
     return m.type === 'Linha' || m.type === 'Tecido';
+  }
+
+  /** Agulhas que tenho deste tamanho, em milímetros com vírgula */
+  needles(craftId: string, mm: string): Material[] {
+    return this.store
+      .materials()
+      .filter(
+        (m) =>
+          m.type === 'Agulha' &&
+          m.have > 0 &&
+          m.use.includes(craftId) &&
+          m.color.match(/^([\d,.]+)\s*mm/)?.[1].replace('.', ',') === mm,
+      );
+  }
+  /** Tamanhos para escolher na receita, com a medida americana e o que já tenho */
+  needleSizes(craftId: string): { value: string; hint: string }[] {
+    const guide = craftId === 'croche' ? YARN_GUIDES.croche : YARN_GUIDES.trico;
+    return guide.needles.map(([mm, us]) => ({
+      value: `${mm} mm`,
+      hint: [us && `US ${us}`, this.needles(craftId, mm).length ? 'tenho' : '']
+        .filter(Boolean)
+        .join(', '),
+    }));
   }
 
   find(item: Pick<ProjectMaterial, 'name' | 'materialId'>): Material | undefined {

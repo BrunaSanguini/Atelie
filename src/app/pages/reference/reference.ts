@@ -232,15 +232,8 @@ export class Reference {
   }
 
   private myNeedles(craftId: string, mm: string): string {
-    return this.store
-      .materials()
-      .filter(
-        (m) =>
-          m.type === 'Agulha' &&
-          m.have > 0 &&
-          m.use.includes(craftId) &&
-          m.color.match(/^([\d,.]+)\s*mm/)?.[1].replace('.', ',') === mm,
-      )
+    return this.inventory
+      .needles(craftId, mm)
       .map((m) => {
         const rest = m.color.replace(/^[\d,.]+\s*mm,?\s*/, '');
         return `${m.name}${rest ? ` de ${rest}` : ''} (${m.have})`;

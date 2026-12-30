@@ -318,6 +318,7 @@ export class BoardPage {
   // ---------------------------------------------------------------- seleção
 
   protected clear(): void {
+    this.fresh.set('');
     this.stopEditing();
     this.marked.set(new Set());
   }
@@ -725,6 +726,7 @@ export class BoardPage {
     this.stopEditing();
     this.change({ items: [...this.board().items, item] });
     this.tool.set('Selecionar');
+    this.fresh.set('');
     this.marked.set(new Set([id]));
     return id;
   }

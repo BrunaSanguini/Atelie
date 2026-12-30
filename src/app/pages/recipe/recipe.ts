@@ -26,19 +26,21 @@ import {
   isCross,
   isYarn,
 } from '../../core/catalog';
+import { needleSize } from '../../core/reference';
 import { Inventory } from '../../core/inventory';
 import { Store, photoUrl } from '../../core/store';
 import { br, count, fold, money, newId, toNumber } from '../../core/text';
 import { Toast } from '../../core/toast';
 import { pickedFiles } from '../../ui/files';
 import { Icon } from '../../ui/icon';
+import { MultiSelect } from '../../ui/multi-select';
 import { Select } from '../../ui/select';
 import { Shell } from '../../ui/shell';
 
 /** Página da receita: uma só para qualquer artesanato */
 @Component({
   selector: 'app-recipe',
-  imports: [Shell, Select, Icon, RouterLink],
+  imports: [Shell, Select, MultiSelect, Icon, RouterLink],
   templateUrl: './recipe.html',
   styleUrl: './recipe.css',
 })
@@ -221,6 +223,10 @@ export class Recipe {
 
   // ---------------------------------------------------------------- ficha
 
+  protected readonly needleSize = needleSize;
+  protected readonly needleSizes = computed(() =>
+    this.inventory.needleSizes(this.craft()?.id ?? ''),
+  );
   protected readonly fields = computed(() => {
     const p = this.project();
     const craft = this.craft();
@@ -229,7 +235,15 @@ export class Recipe {
       key: 'cat' | 'kind' | 'recipe' | 'designer' | 'pattern' | 'own',
       label: string,
       options?: string[],
-    ) => ({ key, label, options, value: p[key] as string, detail: false, hint: '' });
+    ) => ({
+      key,
+      label,
+      options,
+      value: p[key] as string,
+      detail: false,
+      hint: '',
+      needles: false,
+    });
     const cats = craft.custom?.cats ?? Object.keys(KINDS);
     return [
       own('cat', 'Categoria', cats),
@@ -244,6 +258,7 @@ export class Recipe {
         value: p.details[f.key] ?? '',
         detail: true,
         hint: f.hint ?? '',
+        needles: !!f.needles,
       })),
       own('own', 'Receita', ['Tenho', 'Comprar', 'Baixar grátis']),
     ];

@@ -212,3 +212,9 @@ export const CROSS_TERMS: [string, string, string][] = [
   ['hoop', 'bastidor', 'Mantém o tecido esticado.'],
   ['tapestry needle', 'agulha de tapeçaria', 'Tem a ponta arredondada.'],
 ];
+
+/** "4", "4mm" e "4.0 mm" são o mesmo tamanho. Texto livre, como "circular 80 cm", fica como está */
+export function needleSize(text: string): string {
+  const n = /^(\d+(?:[.,]\d+)?)\s*(?:mm)?$/i.exec(text.trim())?.[1];
+  return n ? `${String(parseFloat(n.replace(',', '.'))).replace('.', ',')} mm` : text.trim();
+}

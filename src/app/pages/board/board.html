@@ -123,6 +123,7 @@
           [style.width.px]="i.w"
           [style.min-height.px]="i.h"
           [class.clear]="i.color === 'transparent'"
+          [class.with-cover]="i.type === 'receita' && projectOf(i)?.photos?.length"
           [class.icon-view]="i.type === 'documento' && !i.preview"
           [style.background]="fill(i)"
           (dblclick)="open(i)"
@@ -187,6 +188,9 @@
               }
               @case ('receita') {
                 @if (projectOf(i); as p) {
+                  @if (p.photos[0]; as photo) {
+                    <img class="cover" [src]="photoUrl(photo.id)" alt="" />
+                  }
                   <strong>{{ p.name }}</strong><span class="small muted"
                     >{{ p.kind }}, {{ p.status.toLowerCase() }}</span
                   ><a [routerLink]="['/receita', p.id]">Abrir receita</a>

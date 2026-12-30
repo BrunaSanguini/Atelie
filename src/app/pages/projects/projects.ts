@@ -1,10 +1,11 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import type { Project, Status } from '../../../../shared/models';
-import { STATUSES, STATUS_COLORS } from '../../core/catalog';
+import type { Project, ProjectsView, Status } from '../../../../shared/models';
+import { IconName, STATUSES, STATUS_COLORS } from '../../core/catalog';
 import { Inventory } from '../../core/inventory';
 import { startedText } from '../../core/projects';
-import { Store } from '../../core/store';
+import { Store, photoUrl } from '../../core/store';
 import { count, fold, money } from '../../core/text';
 import { Toast } from '../../core/toast';
 import { Icon } from '../../ui/icon';
@@ -26,6 +27,10 @@ const FILTERS: [Filter, string][] = [
   ['Abandonado', 'Abandonados'],
   ['Não gostei', 'Não gostei'],
 ];
+const VIEWS: { id: ProjectsView; label: string; icon: IconName }[] = [
+  { id: 'lista', label: 'Lista', icon: 'rows' },
+  { id: 'galeria', label: 'Galeria', icon: 'gallery' },
+];
 const VERBS: Record<Status, string> = {
   'Quero fazer': 'Começar',
   Fazendo: 'Concluir',
@@ -35,7 +40,7 @@ const VERBS: Record<Status, string> = {
 
 @Component({
   selector: 'app-projects',
-  imports: [Shell, Tabs, Select, Icon, RouterLink],
+  imports: [NgTemplateOutlet, Shell, Tabs, Select, Icon, RouterLink],
   templateUrl: './projects.html',
   styleUrl: './projects.css',
 })
@@ -47,8 +52,10 @@ export class Projects {
   readonly craft = input<string>();
 
   protected readonly statuses = STATUSES;
-  protected readonly colors = STATUS_COLORS;
   protected readonly verbs = VERBS;
+  protected readonly views = VIEWS;
+  protected readonly photoUrl = photoUrl;
+  protected readonly view = computed(() => this.store.preferences().projectsView ?? 'lista');
   protected readonly scopes: Scope[] = ['Tudo', 'Nome', 'Receita', 'Padrão'];
   protected readonly hints: Record<Scope, string> = {
     Tudo: 'Buscar por nome, receita ou padrão',
@@ -76,6 +83,11 @@ export class Projects {
     source: this.craft,
     computation: () => ALL,
   });
+  /** Na galeria não há cabeçalho para clicar, então a ordem vem de uma lista */
+  protected readonly orders = computed(() => [
+    { value: '', label: 'Ordem de cadastro' },
+    ...this.columns.map((c) => ({ value: c.key, label: `Por ${c.label.toLowerCase()}` })),
+  ]);
   protected readonly sort = signal<{ key: SortKey; dir: 1 | -1 } | null>(null);
 
   protected readonly tabs = computed(() => [
@@ -144,6 +156,7 @@ export class Projects {
   protected craftOf(r: Row) {
     return this.craft() ? undefined : this.store.craft(r.craftId);
   }
+  protected readonly statusColor = (r: Row) => STATUS_COLORS[r.status];
   protected materialText(r: Row): string {
     return r.status === 'Concluído'
       ? 'Usados'
@@ -157,6 +170,12 @@ export class Projects {
 
   protected pickCraft(id: string): void {
     void this.router.navigate(id ? ['/a', id, 'projetos'] : ['/projetos']);
+  }
+  protected pickView(projectsView: ProjectsView): void {
+    this.store.setPreferences({ projectsView });
+  }
+  protected orderBy(key: string): void {
+    this.sort.set(key ? { key: key as SortKey, dir: 1 } : null);
   }
   protected sortBy(key: SortKey): void {
     this.sort.update((s) => ({ key, dir: s?.key === key && s.dir === 1 ? -1 : 1 }));
