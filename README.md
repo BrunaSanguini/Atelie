@@ -51,6 +51,14 @@ Fechar a janela do Ateliê deixa o app como parado no hub. **PARAR** também fun
 | Mudar o tamanho | canto do item, que leva a letra junto; a borda direita muda só a largura e a de baixo, só a altura da nota |
 | Sair do texto e da seleção | Esc |
 
+## Publicar uma versão
+
+O My Collection mostra o botão **Atualizar** quando existe uma release mais nova que a versão instalada.
+
+1. Aumente a `version` no `package.json` e envie para a `main`.
+2. Rode `npm run pacote`. Ele cria, na pasta `release`, o `atelie-<versão>-windows-x64.zip` e o `.sha256`.
+3. No GitHub, crie a release com a tag `v<versão>` e anexe os dois arquivos.
+
 ## Assistente
 
 1. Instale o [Ollama](https://ollama.com) e baixe um modelo, por exemplo `ollama pull llama3.1:8b`.
