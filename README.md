@@ -7,7 +7,7 @@ App desktop para organizar projetos de tricô, crochê e ponto cruz: receitas, m
 - **Projetos e receitas:** ficha, fotos, arquivos, passo a passo, contador de carreiras e progresso por cor no ponto cruz.
 - **Materiais:** um inventário só para todos os artesanatos. A receita mostra o que já tenho, o que está separado para outro projeto e o que falta comprar.
 - **Prioridade:** a fila do que fazer, com prazos e o filtro "Posso começar hoje".
-- **Listas e quadro livre** em cada artesanato, com fotos, notas, setas, traços e comentários.
+- **Listas e quadro livre** em cada artesanato, com fotos, notas formatadas, listas de marcar, setas, traços e comentários.
 - **Para organizar:** lugar rápido para guardar uma ideia, um link ou uma foto.
 - **Consulta:** agulhas, weights, abreviações em inglês, tecidos e termos.
 - **Assistente:** o Ollama entende a pergunta e escolhe a conta; quem calcula é o app. Sem o Ollama, as contas continuam funcionando.
@@ -39,6 +39,17 @@ Em **Adicionar app**, use **Começar de um modelo → Ateliê** e escolha a past
 | Abrir em | Nenhum (o app já abre a própria janela) |
 
 Fechar a janela do Ateliê deixa o app como parado no hub. **PARAR** também funciona: cada mudança é gravada na hora.
+
+## Atalhos do quadro
+
+| Para | Faça |
+| --- | --- |
+| Mover a tela | rodinha ou dois dedos no touchpad; ou arraste com espaço, botão direito, botão do meio ou a ferramenta Mão |
+| Zoom | Ctrl + rodinha, pinça no touchpad, Ctrl `+`, Ctrl `-` e Ctrl `0` |
+| Selecionar vários | arraste a partir de um espaço vazio, ou Shift + clique |
+| Selecionar tudo, duplicar, apagar | Ctrl+A, Ctrl+D, Delete |
+| Mudar o tamanho | canto do item, que leva a letra junto; a borda direita muda só a largura e a de baixo, só a altura da nota |
+| Sair do texto e da seleção | Esc |
 
 ## Assistente
 
@@ -83,6 +94,7 @@ src/app/
     reference.ts   tabelas da Consulta
   ui/              peças usadas em várias telas
   pages/           uma pasta por tela
+    board/         quadro: geometria, notas, listas e barra de formatação
 ```
 
 Para criar um campo novo nos dados, comece por `shared/models.ts`. Dados antigos sem esse campo continuam abrindo, então trate a ausência dele na leitura.

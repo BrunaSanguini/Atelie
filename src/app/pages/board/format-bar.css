@@ -1,0 +1,113 @@
+.key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 700 18px var(--font);
+}
+.key:hover:not(:disabled) {
+  background: var(--raised);
+}
+.key.on {
+  background: var(--accent);
+  color: var(--ink);
+}
+.key:disabled {
+  color: #6a6a6a;
+}
+.italic {
+  font-family: Georgia, serif;
+  font-style: italic;
+}
+.strikeThrough {
+  text-decoration: line-through;
+}
+.underline {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* `fixed` para sair da barra, que tem rolagem própria */
+.panel {
+  position: fixed;
+  z-index: 20;
+  left: 77px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px #00000099;
+}
+.panel p {
+  padding: 8px 10px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.option {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 400 15px var(--font);
+  text-align: left;
+}
+.option:hover {
+  background: var(--raised);
+}
+.option.on {
+  color: var(--accent);
+}
+.option.h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+.option.h3 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.option.h6 {
+  font-size: 13px;
+}
+.colors {
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: 8px;
+  padding: 6px 8px;
+}
+.colors button {
+  height: 32px;
+  padding: 0;
+  border: 1px solid #ffffff40;
+  border-radius: 6px;
+}
+.colors .on {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.other {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 8px 0 10px;
+  font-size: 14px;
+  color: var(--soft);
+  cursor: pointer;
+}
+form {
+  display: flex;
+  gap: 8px;
+  width: 340px;
+}

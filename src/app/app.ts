@@ -83,7 +83,11 @@ export class App {
   protected shortcut(event: KeyboardEvent): void {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     const target = event.target as HTMLElement;
-    if (target.closest('textarea, input:not([type=checkbox]):not([type=file]), [role=dialog]'))
+    if (
+      target.closest(
+        'textarea, input:not([type=checkbox]):not([type=file]), [contenteditable=true], [role=dialog]',
+      )
+    )
       return;
     const key = event.key.toLowerCase();
     if (key === 'z' && !event.shiftKey) this.store.undo();

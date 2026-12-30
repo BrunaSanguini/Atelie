@@ -151,7 +151,22 @@ export interface BoardItem {
   photo: string | null;
   projectId?: string;
   colors?: string[];
+  /** Cor de fundo escolhida */
+  color?: string;
+  /** Tamanho do conteúdo: 2 = letras, espaços e botões com o dobro do tamanho */
+  scale?: number;
+  /** Altura mínima, quando a nota foi esticada para baixo */
+  h?: number;
+  /** Nota com formatação. `text` guarda o mesmo conteúdo sem ela, para a busca */
+  html?: string;
+  align?: TextAlign;
+  /** Lista. Sem `rows`, cada linha de `text` é um item */
+  rows?: ListItem[];
+  title?: string;
+  /** Respondeu que não quer título na lista */
+  noTitle?: boolean;
 }
+export type TextAlign = 'left' | 'center' | 'right';
 
 /** Ponta de uma seta: um item do quadro ou um ponto livre */
 export type ArrowEnd = { id: string } | { x: number; y: number };

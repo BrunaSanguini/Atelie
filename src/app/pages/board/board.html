@@ -1,29 +1,39 @@
 <app-shell [craft]="craft()" page="Quadro" [nav]="false">
   <ng-container tools>
-    @for (t of tools; track t.name) {
-      <button
-        type="button"
-        class="tool"
-        [class.on]="tool() === t.name"
-        [attr.aria-pressed]="tool() === t.name"
-        (click)="tool.set(t.name)"
-      >
-        <span><app-icon [name]="t.icon" /></span>{{ t.name }}
-      </button>
-    }
-    <div class="divider"></div>
-    <label class="tool file"
-      ><span><app-icon name="photo" /></span>Foto<input
-        type="file"
-        accept="image/*"
-        multiple
-        aria-label="Adicionar fotos"
-        (change)="pickFiles($event)"
-    /></label>
-    @for (a of add; track a.type) {
-      <button type="button" class="tool" (click)="addItem(a.type)">
-        <span><app-icon [name]="a.icon" /></span>{{ a.label }}
-      </button>
+    @if (selected().size) {
+      <app-format-bar
+        [items]="selectedItems()"
+        [count]="selected().size"
+        (command)="format($event)"
+        (patch)="styleSelected($event)"
+        (act)="act($event)"
+      />
+    } @else {
+      @for (t of tools; track t.name) {
+        <button
+          type="button"
+          class="tool"
+          [class.on]="tool() === t.name"
+          [attr.aria-pressed]="tool() === t.name"
+          (click)="pickTool(t.name)"
+        >
+          <span><app-icon [name]="t.icon" /></span>{{ t.name }}
+        </button>
+      }
+      <div class="divider"></div>
+      <label class="tool file"
+        ><span><app-icon name="photo" /></span>Foto<input
+          type="file"
+          accept="image/*"
+          multiple
+          aria-label="Adicionar fotos"
+          (change)="pickFiles($event)"
+      /></label>
+      @for (a of add; track a.type) {
+        <button type="button" class="tool" (click)="create(a.type)">
+          <span><app-icon [name]="a.icon" /></span>{{ a.label }}
+        </button>
+      }
     }
   </ng-container>
 
@@ -39,114 +49,162 @@
     </p>
   }
 
-  <div class="view">
+  <div class="float zoom">
+    <button type="button" class="icon-btn" aria-label="Diminuir o zoom" (click)="zoom(1 / 1.25)">
+      −
+    </button>
+    <button type="button" class="link" title="Voltar para 100%" (click)="resetZoom()">
+      {{ percent() }}%
+    </button>
+    <button type="button" class="icon-btn" aria-label="Aumentar o zoom" (click)="zoom(1.25)">
+      +
+    </button>
+    <button type="button" class="link" (click)="showAll()">Ver tudo</button>
+  </div>
+
+  <div
+    #view
+    class="view dots"
+    [attr.data-tool]="tool()"
+    [class.hand]="space()"
+    [class.panning]="panning()"
+    [style.background-size]="dots() + 'px ' + dots() + 'px'"
+    [style.background-position]="camera().x + 'px ' + camera().y + 'px'"
+    (pointerdown)="down($event)"
+    (mousedown)="mousedown($event)"
+    (contextmenu)="$event.preventDefault()"
+    (dragstart)="$event.preventDefault()"
+    (wheel)="wheel($event)"
+    (dragover)="$event.preventDefault()"
+    (drop)="dropFiles($event)"
+  >
     <div
-      #area
-      class="area dots"
-      [attr.data-tool]="tool()"
-      (pointerdown)="down($event)"
-      (pointermove)="move($event)"
-      (pointerup)="up($event)"
-      (pointercancel)="cancel()"
-      (dragover)="$event.preventDefault()"
-      (drop)="dropFiles($event)"
+      class="area"
+      [style.transform]="
+        'translate(' + camera().x + 'px, ' + camera().y + 'px) scale(' + camera().z + ')'
+      "
+      [style.--z]="camera().z"
     >
       @for (i of board().items; track i.id) {
         <div
           class="piece"
           [class]="i.type"
+          [class.selected]="selected().has(i.id)"
+          [class.editing]="editing() === i.id"
+          [class.light]="isLight(i)"
           [attr.data-item]="i.id"
           [attr.data-id]="i.id"
           [style.left.px]="i.x"
           [style.top.px]="i.y"
           [style.width.px]="i.w"
+          [style.min-height.px]="i.h"
+          [style.background]="fill(i)"
         >
-          @switch (i.type) {
-            @case ('foto') {
-              <img
-                [src]="photoUrl(i.photo)"
-                [alt]="i.text || 'Foto do quadro'"
-                draggable="false"
-                (load)="measure()"
-              />
-            }
-            @case ('nota') {
-              <textarea
-                class="bare grow"
-                aria-label="Nota"
-                placeholder="Escreva sua ideia"
-                [value]="i.text"
-                (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
-              ></textarea>
-            }
-            @case ('lista') {
-              <textarea
-                class="bare grow"
-                aria-label="Lista"
-                placeholder="Um item por linha"
-                [value]="i.text"
-                (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
-              ></textarea>
-            }
-            @case ('link') {
-              <input
-                class="bare strong"
-                aria-label="Título do link"
-                placeholder="Título"
-                [value]="i.text"
-                (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
-              />
-              <input
-                class="bare muted"
-                aria-label="Endereço"
-                placeholder="Cole o endereço"
-                [value]="i.url"
-                (input)="setItem(i.id, { url: $any($event.target).value }, i.id + 'url')"
-              />
-              @if (href(i.url); as url) {
-                <a [href]="url" target="_blank" rel="noopener">Abrir no navegador</a>
-              }
-            }
-            @case ('receita') {
-              @if (projectOf(i); as p) {
-                <strong>{{ p.name }}</strong><span class="small muted"
-                  >{{ p.kind }}, {{ p.status.toLowerCase() }}</span
-                ><a [routerLink]="['/receita', p.id]">Abrir receita</a>
-              } @else {
-                <app-select
-                  label="Receita do cartão"
-                  value=""
-                  [options]="projects()"
-                  (changed)="setItem(i.id, { projectId: $event })"
+          <div class="content" [style.zoom]="i.scale ?? 1">
+            @switch (i.type) {
+              @case ('foto') {
+                <img
+                  [src]="photoUrl(i.photo)"
+                  [alt]="i.text || 'Foto do quadro'"
+                  draggable="false"
+                  (load)="measure()"
                 />
               }
-            }
-            @case ('cores') {
-              <div class="palette">
-                @for (c of i.colors; track $index) {
-                  <input
-                    type="color"
-                    [attr.aria-label]="'Cor ' + ($index + 1)"
-                    [value]="c"
-                    (input)="setColor(i, $index, $any($event.target).value)"
+              @case ('nota') {
+                <div
+                  class="rich"
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-label="Nota"
+                  tabindex="0"
+                  data-field
+                  data-placeholder="Escreva sua ideia"
+                  [class.blank-note]="isBlank(i)"
+                  [attr.contenteditable]="editing() === i.id"
+                  [style.text-align]="i.align"
+                  [appRichText]="html(i)"
+                  (edited)="setItem(i.id, $event, i.id)"
+                  (focus)="edit(i.id)"
+                ></div>
+              }
+              @case ('lista') {
+                <app-board-list
+                  [item]="i"
+                  (changed)="setItem(i.id, $event.patch, $event.group && i.id + $event.group)"
+                  (resized)="measure()"
+                  (focusin)="focusList(i.id, $event)"
+                />
+              }
+              @case ('link') {
+                <input
+                  class="bare strong"
+                  data-field
+                  (focus)="edit(i.id)"
+                  aria-label="Título do link"
+                  placeholder="Título"
+                  [value]="i.text"
+                  (input)="setItem(i.id, { text: $any($event.target).value }, i.id)"
+                />
+                <input
+                  class="bare muted"
+                  data-field
+                  (focus)="edit(i.id)"
+                  aria-label="Endereço"
+                  placeholder="Cole o endereço"
+                  [value]="i.url"
+                  (input)="setItem(i.id, { url: $any($event.target).value }, i.id + 'url')"
+                />
+                @if (href(i.url); as url) {
+                  <a [href]="url" target="_blank" rel="noopener">Abrir no navegador</a>
+                }
+              }
+              @case ('receita') {
+                @if (projectOf(i); as p) {
+                  <strong>{{ p.name }}</strong><span class="small muted"
+                    >{{ p.kind }}, {{ p.status.toLowerCase() }}</span
+                  ><a [routerLink]="['/receita', p.id]">Abrir receita</a>
+                } @else {
+                  <app-select
+                    label="Receita do cartão"
+                    value=""
+                    [options]="projects()"
+                    (changed)="setItem(i.id, { projectId: $event })"
                   />
                 }
-                <button type="button" aria-label="Adicionar cor" (click)="addColor(i)">+</button>
-              </div>
+              }
+              @case ('cores') {
+                <div class="palette">
+                  @for (c of i.colors; track $index) {
+                    <input
+                      type="color"
+                      [attr.aria-label]="'Cor ' + ($index + 1)"
+                      [value]="c"
+                      (input)="setColor(i, $index, $any($event.target).value)"
+                    />
+                  }
+                  <button type="button" aria-label="Adicionar cor" (click)="addColor(i)">+</button>
+                </div>
+              }
             }
+          </div>
+          @if (i.type !== 'foto') {
+            <span class="side" data-size="side" title="Arraste para mudar só a largura"></span>
           }
-          <span class="corner" data-size title="Arraste para mudar o tamanho"></span>
+          @if (i.type === 'nota') {
+            <span class="bottom" data-size="bottom" title="Arraste para mudar só a altura"></span>
+          }
+          <span class="corner" data-size="corner" title="Arraste para mudar o tamanho"></span>
         </div>
       }
-      <svg class="lines" aria-hidden="true">
+      <svg class="lines" width="1" height="1" aria-hidden="true">
         @for (a of arrows(); track a.id) {
-          <g [attr.data-line]="a.id">
+          <g [attr.data-line]="a.id" [class.selected]="selected().has(a.id)">
             <path class="hit" [attr.d]="a.d" />
             <path [attr.d]="a.d" />
           </g>
         }
         @for (s of strokes(); track s.id) {
-          <g [attr.data-line]="s.id" class="stroke">
+          <g [attr.data-line]="s.id" class="stroke" [class.selected]="selected().has(s.id)">
             <path class="hit" [attr.d]="s.d" />
             <path [attr.d]="s.d" />
           </g>
@@ -155,6 +213,7 @@
       @for (c of comments(); track c.id) {
         <div
           class="comment"
+          [class.selected]="selected().has(c.id)"
           [attr.data-comment]="c.id"
           [attr.data-id]="c.id"
           [style.left.px]="c.x"
@@ -176,6 +235,15 @@
             ></textarea>
           }
         </div>
+      }
+      @if (marquee(); as m) {
+        <div
+          class="marquee"
+          [style.left.px]="m.x"
+          [style.top.px]="m.y"
+          [style.width.px]="m.w"
+          [style.height.px]="m.h"
+        ></div>
       }
     </div>
   </div>

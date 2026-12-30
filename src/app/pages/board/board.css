@@ -1,14 +1,20 @@
+/* O quadro não tem borda: `.area` desliza e muda de escala dentro de `.view` */
 .view {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-}
-.area {
   position: relative;
-  width: 3200px;
-  height: 2200px;
+  /* `clip`, e não `hidden`, para o navegador não rolar sozinho atrás do cursor de texto */
+  overflow: clip;
   user-select: none;
   touch-action: none;
+}
+.area {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
 }
 .float {
   position: absolute;
@@ -26,6 +32,27 @@
   padding: 10px 14px;
   font-size: 14px;
   color: var(--soft);
+}
+.zoom {
+  top: auto;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+}
+.zoom .icon-btn {
+  height: 36px;
+}
+.zoom .link {
+  min-width: 52px;
+  height: 36px;
+  padding: 0 8px;
+  color: var(--soft);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.zoom .link:hover {
+  color: var(--text);
 }
 .blank {
   position: absolute;
@@ -46,47 +73,95 @@
   cursor: pointer !important;
 }
 /* Com outra ferramenta, clicar em um campo não começa a digitar */
-.area:not([data-tool='Mover']) :is(textarea, input, select, a, button) {
+.view:not([data-tool='Selecionar']) :is(textarea, input, select, a, button, .rich) {
   pointer-events: none;
 }
 .piece {
   position: absolute;
+  background: var(--card);
+  box-shadow: 0 2px 5px #00000066;
+}
+/* Um clique entra no texto; antes disso, arrastar por cima dele move o item */
+.piece {
+  --fields: none;
+}
+.piece.editing {
+  --fields: auto;
+}
+.piece [data-field] {
+  pointer-events: var(--fields);
+}
+[data-tool='Selecionar'] .piece {
+  cursor: grab;
+}
+[data-tool='Selecionar'] .piece:active {
+  cursor: grabbing;
+}
+[data-tool='Selecionar'] .piece.editing {
+  cursor: text;
+}
+[data-tool='Mão'],
+[data-tool='Mão'] *,
+.hand,
+.hand * {
+  cursor: grab !important;
+}
+.panning,
+.panning * {
+  cursor: grabbing !important;
+}
+.selected.piece,
+.comment.selected button {
+  outline: calc(3px / var(--z)) solid var(--text);
+  outline-offset: calc(2px / var(--z));
+}
+.light {
+  color-scheme: light;
+  --text: var(--ink);
+  --soft: #3d3d3d;
+  --muted: #4a4a4a;
+  --accent: #2b2b2b;
+  --raised: #00000014;
+  --bg: #ffffff66;
+  --field-line: #00000040;
+  color: var(--ink);
+}
+/* A moldura fica no quadro escuro, então não segue a cor do item */
+.light.piece.selected {
+  outline-color: #f2f2f2;
+}
+.content {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  background: var(--card);
-  box-shadow: 0 2px 5px #00000066;
-}
-[data-tool='Mover'] .piece {
-  cursor: grab;
-}
-[data-tool='Mover'] .piece:active {
-  cursor: grabbing;
 }
 .piece .bare {
   width: 100%;
   user-select: text;
 }
-.foto {
+.foto .content {
   padding: 0;
 }
 .foto img {
   width: 100%;
   pointer-events: none;
 }
-.nota {
-  background: #e2c68a;
-  color: var(--ink);
-}
-.nota ::placeholder {
-  color: #6b5a34;
-}
-.grow {
-  field-sizing: content;
+.rich {
+  position: relative;
   min-height: 74px;
-  resize: none;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+  outline: none;
+}
+.blank-note::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  left: 0;
+  right: 0;
+  opacity: 0.65;
+  pointer-events: none;
 }
 .strong {
   font-weight: 700;
@@ -116,24 +191,58 @@
 .palette input::-webkit-color-swatch-wrapper {
   padding: 0;
 }
-.corner {
+/* As alças têm sempre o mesmo tamanho na tela, em qualquer zoom */
+.corner,
+.side,
+.bottom {
   position: absolute;
-  right: 0;
+  touch-action: none;
+}
+.corner {
+  right: calc(-11px / var(--z));
+  bottom: calc(-11px / var(--z));
+  width: calc(20px / var(--z));
+  height: calc(20px / var(--z));
+  cursor: nwse-resize !important;
+}
+.corner::before {
+  content: '';
+  position: absolute;
+  inset: calc(3px / var(--z));
+  border-radius: 50%;
+  background: #f2f2f2;
+  opacity: 0;
+}
+.piece:hover .corner::before,
+.selected .corner::before {
+  opacity: 1;
+}
+.side {
+  top: 0;
   bottom: 0;
-  width: 18px;
-  height: 18px;
-  border: solid transparent;
-  border-width: 0 3px 3px 0;
+  right: calc(-6px / var(--z));
+  width: calc(10px / var(--z));
   cursor: ew-resize !important;
 }
-.piece:hover .corner {
-  border-color: #f2f2f2cc;
+.bottom {
+  left: 0;
+  right: 0;
+  bottom: calc(-6px / var(--z));
+  height: calc(10px / var(--z));
+  cursor: ns-resize !important;
+}
+.marquee {
+  position: absolute;
+  z-index: 4;
+  border: calc(1px / var(--z)) solid var(--text);
+  background: #f2f2f21f;
+  pointer-events: none;
 }
 .lines {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
+  overflow: visible;
   pointer-events: none;
   fill: none;
   stroke: #c9c9c9;
@@ -149,8 +258,18 @@
   stroke: transparent;
   stroke-width: 18;
 }
-[data-tool='Apagar'] .hit {
+:is([data-tool='Apagar'], [data-tool='Selecionar']) .hit {
   pointer-events: stroke;
+}
+[data-tool='Selecionar'] .hit {
+  cursor: grab;
+}
+.lines .selected {
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+.lines .selected .hit {
+  stroke: #ffffff40;
 }
 .comment {
   position: absolute;
